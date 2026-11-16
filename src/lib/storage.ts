@@ -1,0 +1,430 @@
+import { Student, CourseSession, AttendanceRecord, StudentDescriptiveStats, OverallDescriptiveStats } from '../types';
+import { INITIAL_STUDENTS, INITIAL_SESSIONS, INITIAL_ATTENDANCE } from './mockData';
+import { getSupabaseClient } from './supabase';
+import { getCurrentTimeString } from './ethiopianCalendar';
+
+const STORAGE_KEYS = {
+  STUDENTS: 'sunday_school_students',
+  SESSIONS: 'sunday_school_sessions',
+  ATTENDANCE: 'sunday_school_attendance'
+};
+
+// -------------------------------------------------------------
+// Local Storage Helpers
+// -------------------------------------------------------------
+function getLocal<T>(key: string, fallback: T): T {
+  try {
+    const data = localStorage.getItem(key);
+    return data ? JSON.parse(data) : fallback;
+  } catch (e) {
+    console.error('Error reading from localStorage', e);
+    return fallback;
+  }
+}
+
+function setLocal<T>(key: string, value: T): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) {
+    console.error('Error writing to localStorage', e);
+  }
+}
+
+// Initialize default data if empty
+export function initDefaultData() {
+  if (!localStorage.getItem(STORAGE_KEYS.STUDENTS)) {
+    setLocal(STORAGE_KEYS.STUDENTS, INITIAL_STUDENTS);
+  }
+  if (!localStorage.getItem(STORAGE_KEYS.SESSIONS)) {
+    setLocal(STORAGE_KEYS.SESSIONS, INITIAL_SESSIONS);
+  }
+  if (!localStorage.getItem(STORAGE_KEYS.ATTENDANCE)) {
+    setLocal(STORAGE_KEYS.ATTENDANCE, INITIAL_ATTENDANCE);
+  }
+}
+
+// -------------------------------------------------------------
+// Students API
+// -------------------------------------------------------------
+export async function fetchStudents(): Promise<Student[]> {
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('students')
+        .select('*')
+        .order('created_at', { ascending: false });
+      
+      if (!error && data && data.length > 0) {
+        return data as Student[];
+      }
+    } catch (e) {
+      console.warn('Falling back to local storage for students:', e);
+    }
+  }
+  return getLocal<Student[]>(STORAGE_KEYS.STUDENTS, INITIAL_STUDENTS);
+}
+
+export async function saveStudent(student: Partial<Student>): Promise<Student> {
+  const supabase = getSupabaseClient();
+  const students = getLocal<Student[]>(STORAGE_KEYS.STUDENTS, INITIAL_STUDENTS);
+
+  const newStudent: Student = {
+    id: student.id || `stu-${Date.now()}`,
+    student_id_code: student.student_id_code || `SS-${Date.now().toString().slice(-4)}`,
+    full_name: student.full_name || '',
+    christian_name: student.christian_name || '',
+    gender: student.gender || 'M',
+    phone: student.phone || '',
+    parent_phone: student.parent_phone || '',
+    grade_group: student.grade_group || 'መካከለኛ',
+    avatar_color: student.avatar_color || '#781A28',
+    is_active: student.is_active ?? true,
+    registered_date: student.registered_date || new Date().toISOString().split('T')[0]
+  };
+
+  // Try Supabase first if available
+  if (supabase) {
+    try {
+      await supabase.from('students').upsert([newStudent]);
+    } catch (e) {
+      console.warn('Supabase upsert failed, saved locally:', e);
+    }
+  }
+
+  // Always update local cache
+  const idx = students.findIndex(s => s.id === newStudent.id || s.student_id_code === newStudent.student_id_code);
+  if (idx >= 0) {
+    students[idx] = newStudent;
+  } else {
+    students.unshift(newStudent);
+  }
+  setLocal(STORAGE_KEYS.STUDENTS, students);
+
+  return newStudent;
+}
+
+export async function deleteStudent(studentId: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    try {
+      await supabase.from('students').delete().eq('id', studentId);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  const students = getLocal<Student[]>(STORAGE_KEYS.STUDENTS, INITIAL_STUDENTS);
+  setLocal(STORAGE_KEYS.STUDENTS, students.filter(s => s.id !== studentId));
+}
+
+// -------------------------------------------------------------
+// Sessions API
+// -------------------------------------------------------------
+export async function fetchSessions(): Promise<CourseSession[]> {
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('course_sessions')
+        .select('*')
+        .order('session_date', { ascending: false });
+      
+      if (!error && data && data.length > 0) {
+        return data as CourseSession[];
+      }
+    } catch (e) {
+      console.warn('Falling back to local storage for sessions:', e);
+    }
+  }
+  return getLocal<CourseSession[]>(STORAGE_KEYS.SESSIONS, INITIAL_SESSIONS);
+}
+
+export async function saveSession(session: Partial<CourseSession>): Promise<CourseSession> {
+  const supabase = getSupabaseClient();
+  const sessions = getLocal<CourseSession[]>(STORAGE_KEYS.SESSIONS, INITIAL_SESSIONS);
+
+  const newSession: CourseSession = {
+    id: session.id || `sess-${Date.now()}`,
+    title: session.title || 'ያልተገለጸ ርዕስ',
+    course_code: session.course_code || 'COURSE-101',
+    session_date: session.session_date || new Date().toISOString().split('T')[0],
+    ethiopian_date: session.ethiopian_date || '',
+    start_time: session.start_time || '09:00',
+    end_time: session.end_time || '11:30',
+    instructor: session.instructor || 'መምህር',
+    grade_group: session.grade_group || 'ሁሉንም',
+    status: session.status || 'active',
+    notes: session.notes || ''
+  };
+
+  if (supabase) {
+    try {
+      await supabase.from('course_sessions').upsert([newSession]);
+    } catch (e) {
+      console.warn('Supabase upsert failed for session:', e);
+    }
+  }
+
+  const idx = sessions.findIndex(s => s.id === newSession.id);
+  if (idx >= 0) {
+    sessions[idx] = newSession;
+  } else {
+    sessions.unshift(newSession);
+  }
+  setLocal(STORAGE_KEYS.SESSIONS, sessions);
+
+  return newSession;
+}
+
+// -------------------------------------------------------------
+// Attendance API
+// -------------------------------------------------------------
+export async function fetchAttendance(): Promise<AttendanceRecord[]> {
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('attendance_records')
+        .select('*')
+        .order('timestamp', { ascending: false });
+      
+      if (!error && data && data.length > 0) {
+        return data as AttendanceRecord[];
+      }
+    } catch (e) {
+      console.warn('Falling back to local storage for attendance:', e);
+    }
+  }
+  return getLocal<AttendanceRecord[]>(STORAGE_KEYS.ATTENDANCE, INITIAL_ATTENDANCE);
+}
+
+export async function recordAttendance(record: {
+  sessionId: string;
+  studentId: string;
+  status: 'present' | 'absent' | 'late' | 'permission';
+  markedVia: 'qr_scan' | 'manual';
+  notes?: string;
+  checkInTime?: string;
+}): Promise<AttendanceRecord> {
+  const supabase = getSupabaseClient();
+  const records = getLocal<AttendanceRecord[]>(STORAGE_KEYS.ATTENDANCE, INITIAL_ATTENDANCE);
+
+  const existingIdx = records.findIndex(
+    r => r.session_id === record.sessionId && r.student_id === record.studentId
+  );
+
+  const now = new Date().toISOString();
+  const time = record.checkInTime || getCurrentTimeString();
+
+  const attendanceItem: AttendanceRecord = {
+    id: existingIdx >= 0 ? records[existingIdx].id : `att-${Date.now()}`,
+    session_id: record.sessionId,
+    student_id: record.studentId,
+    status: record.status,
+    marked_via: record.markedVia,
+    check_in_time: time,
+    timestamp: now,
+    notes: record.notes ?? (existingIdx >= 0 ? records[existingIdx].notes : ''),
+    updated_at: now,
+    marked_by: 'አስተዳዳሪ'
+  };
+
+  if (supabase) {
+    try {
+      await supabase.from('attendance_records').upsert([attendanceItem]);
+    } catch (e) {
+      console.warn('Supabase upsert failed for attendance:', e);
+    }
+  }
+
+  if (existingIdx >= 0) {
+    records[existingIdx] = attendanceItem;
+  } else {
+    records.unshift(attendanceItem);
+  }
+  setLocal(STORAGE_KEYS.ATTENDANCE, records);
+
+  return attendanceItem;
+}
+
+export async function updateAttendanceRecord(record: AttendanceRecord): Promise<void> {
+  const supabase = getSupabaseClient();
+  const records = getLocal<AttendanceRecord[]>(STORAGE_KEYS.ATTENDANCE, INITIAL_ATTENDANCE);
+
+  const idx = records.findIndex(r => r.id === record.id);
+  const updated = {
+    ...record,
+    updated_at: new Date().toISOString()
+  };
+
+  if (supabase) {
+    try {
+      await supabase.from('attendance_records').upsert([updated]);
+    } catch (e) {
+      console.warn('Supabase update failed:', e);
+    }
+  }
+
+  if (idx >= 0) {
+    records[idx] = updated;
+    setLocal(STORAGE_KEYS.ATTENDANCE, records);
+  }
+}
+
+export async function deleteAttendanceRecord(id: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    try {
+      await supabase.from('attendance_records').delete().eq('id', id);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  const records = getLocal<AttendanceRecord[]>(STORAGE_KEYS.ATTENDANCE, INITIAL_ATTENDANCE);
+  setLocal(STORAGE_KEYS.ATTENDANCE, records.filter(r => r.id !== id));
+}
+
+// -------------------------------------------------------------
+// Live Descriptive Statistics Calculator
+// -------------------------------------------------------------
+export function calculateStudentStats(
+  student: Student,
+  allSessions: CourseSession[],
+  allAttendance: AttendanceRecord[]
+): StudentDescriptiveStats {
+  const studentRecords = allAttendance.filter(r => r.student_id === student.id);
+  
+  // Sort sessions chronologically
+  const sortedSessions = [...allSessions].sort((a, b) => 
+    new Date(a.session_date).getTime() - new Date(b.session_date).getTime()
+  );
+
+  let present = 0;
+  let late = 0;
+  let permission = 0;
+  let absent = 0;
+
+  const history: ('present' | 'absent' | 'late' | 'permission')[] = [];
+
+  for (const session of sortedSessions) {
+    const rec = studentRecords.find(r => r.session_id === session.id);
+    if (rec) {
+      if (rec.status === 'present') present++;
+      else if (rec.status === 'late') late++;
+      else if (rec.status === 'permission') permission++;
+      else if (rec.status === 'absent') absent++;
+      history.push(rec.status);
+    } else {
+      // If session is completed or today, and not marked, consider absent
+      if (session.status === 'completed') {
+        absent++;
+        history.push('absent');
+      }
+    }
+  }
+
+  const effectiveTotal = present + late + permission + absent;
+  const attendanceRate = effectiveTotal > 0 
+    ? Math.round(((present + late * 0.8 + permission * 0.5) / effectiveTotal) * 100) 
+    : 100;
+
+  // Streak: count backwards from latest
+  let streak = 0;
+  for (let i = history.length - 1; i >= 0; i--) {
+    if (history[i] === 'present' || history[i] === 'late') {
+      streak++;
+    } else {
+      break;
+    }
+  }
+
+  // Reliability score
+  const reliabilityScore = effectiveTotal > 0
+    ? Math.min(100, Math.round(((present * 1.0 + late * 0.75 + permission * 0.6) / effectiveTotal) * 100))
+    : 100;
+
+  let performance_label: 'የላቀ' | 'በጣም ጥሩ' | 'መካከለኛ' | 'ትኩረት የሚሻ' = 'የላቀ';
+  if (attendanceRate >= 90) performance_label = 'የላቀ';
+  else if (attendanceRate >= 75) performance_label = 'በጣም ጥሩ';
+  else if (attendanceRate >= 50) performance_label = 'መካከለኛ';
+  else performance_label = 'ትኩረት የሚሻ';
+
+  return {
+    student,
+    total_sessions: effectiveTotal,
+    present_count: present,
+    absent_count: absent,
+    late_count: late,
+    permission_count: permission,
+    attendance_rate: attendanceRate,
+    streak,
+    reliability_score: reliabilityScore,
+    performance_label,
+    recent_history: history.slice(-6)
+  };
+}
+
+export function calculateOverallStats(
+  students: Student[],
+  sessions: CourseSession[],
+  attendance: AttendanceRecord[]
+): OverallDescriptiveStats {
+  const activeStudents = students.filter(s => s.is_active);
+  const activeSessions = sessions;
+
+  let presentTotal = 0;
+  let lateTotal = 0;
+  let permissionTotal = 0;
+  let absentTotal = 0;
+
+  attendance.forEach(r => {
+    if (r.status === 'present') presentTotal++;
+    else if (r.status === 'late') lateTotal++;
+    else if (r.status === 'permission') permissionTotal++;
+    else if (r.status === 'absent') absentTotal++;
+  });
+
+  const totalActions = presentTotal + lateTotal + permissionTotal + absentTotal;
+  const overallRate = totalActions > 0 
+    ? Math.round(((presentTotal + lateTotal * 0.8 + permissionTotal * 0.5) / totalActions) * 100) 
+    : 0;
+
+  // Gender breakdown
+  const males = activeStudents.filter(s => s.gender === 'M').map(s => s.id);
+  const females = activeStudents.filter(s => s.gender === 'F').map(s => s.id);
+
+  const maleAttendance = attendance.filter(r => males.includes(r.student_id) && (r.status === 'present' || r.status === 'late')).length;
+  const femaleAttendance = attendance.filter(r => females.includes(r.student_id) && (r.status === 'present' || r.status === 'late')).length;
+
+  const maleRate = males.length > 0 ? Math.round((maleAttendance / Math.max(1, males.length * sessions.length)) * 100) : 0;
+  const femaleRate = females.length > 0 ? Math.round((femaleAttendance / Math.max(1, females.length * sessions.length)) * 100) : 0;
+
+  // Grade breakdown
+  const grades = Array.from(new Set(activeStudents.map(s => s.grade_group)));
+  const gradeBreakdown = grades.map(g => {
+    const inGrade = activeStudents.filter(s => s.grade_group === g);
+    const inGradeIds = inGrade.map(s => s.id);
+    const attended = attendance.filter(r => inGradeIds.includes(r.student_id) && (r.status === 'present' || r.status === 'late')).length;
+    const maxPossible = Math.max(1, inGradeIds.length * sessions.length);
+    return {
+      grade: g,
+      total: inGrade.length,
+      rate: Math.min(100, Math.round((attended / maxPossible) * 100))
+    };
+  });
+
+  return {
+    total_students: activeStudents.length,
+    active_sessions_count: activeSessions.length,
+    overall_attendance_rate: overallRate,
+    present_total: presentTotal,
+    late_total: lateTotal,
+    permission_total: permissionTotal,
+    absent_total: absentTotal,
+    gender_distribution: {
+      male_rate: Math.min(100, maleRate),
+      female_rate: Math.min(100, femaleRate)
+    },
+    grade_breakdown: gradeBreakdown
+  };
+}
