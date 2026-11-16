@@ -284,3 +284,4 @@ export const SessionsManager: React.FC<SessionsManagerProps> = ({
     </div>
   );
 };
+

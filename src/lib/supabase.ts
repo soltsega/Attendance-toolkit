@@ -75,3 +75,4 @@ export async function testSupabaseConnection(url: string, key: string): Promise<
     return { success: false, message: `የግንኙነት ስህተት: ${err.message || err}` };
   }
 }
+

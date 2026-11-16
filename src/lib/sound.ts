@@ -72,3 +72,4 @@ export function playWarningBeep() {
     console.warn('Audio playback error:', e);
   }
 }
+

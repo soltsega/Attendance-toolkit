@@ -220,3 +220,4 @@ CREATE TABLE IF NOT EXISTS public.attendance_records (
     </div>
   );
 };
+

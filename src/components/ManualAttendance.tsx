@@ -354,3 +354,4 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
     </div>
   );
 };
+

@@ -579,3 +579,4 @@ export const DescriptiveStats: React.FC<DescriptiveStatsProps> = ({
     </div>
   );
 };
+

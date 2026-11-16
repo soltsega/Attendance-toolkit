@@ -307,3 +307,4 @@ export const STATUS_TRANSLATIONS: Record<string, { label: string; color: string;
     border: 'border-rose-200'
   }
 };
+
