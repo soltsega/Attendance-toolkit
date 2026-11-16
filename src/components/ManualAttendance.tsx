@@ -46,8 +46,7 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
   const filteredStudents = students.filter((student) => {
     // Grade filter
     if (selectedGrade !== 'ሁሉንም') {
-      const normalizedGrade = selectedGrade.split(' ')[0];
-      if (!student.grade_group.includes(normalizedGrade)) return false;
+      if (student.grade_group !== selectedGrade) return false;
     }
 
     // Search query

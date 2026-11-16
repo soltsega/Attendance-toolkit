@@ -8,6 +8,7 @@ import { AttendanceEditor } from './components/AttendanceEditor';
 import { DescriptiveStats } from './components/DescriptiveStats';
 import { SessionsManager } from './components/SessionsManager';
 import { SupabaseSetupModal } from './components/SupabaseSetupModal';
+import { StudentRegistrationForm } from './components/StudentRegistrationForm';
 
 import { 
   fetchStudents, 
@@ -93,7 +94,7 @@ export function App() {
   };
 
   // Handler: Save Student
-  const handleSaveStudent = async (studentData: Partial<Student>) => {
+  const handleSaveStudent = async (studentData: Partial<Student>): Promise<Student> => {
     const saved = await saveStudent(studentData);
     setStudents((prev) => {
       const idx = prev.findIndex((s) => s.id === saved.id);
@@ -104,6 +105,7 @@ export function App() {
       }
       return [saved, ...prev];
     });
+    return saved;
   };
 
   // Handler: Delete Student
@@ -212,6 +214,14 @@ export function App() {
                 students={students}
                 attendanceRecords={attendanceRecords}
                 onRecordAttendance={handleRecordAttendance}
+              />
+            )}
+
+            {currentTab === 'register' && (
+              <StudentRegistrationForm
+                onRegisterStudent={handleSaveStudent}
+                onBackToDashboard={() => setCurrentTab('dashboard')}
+                existingCount={students.length}
               />
             )}
 

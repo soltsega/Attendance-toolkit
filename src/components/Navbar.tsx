@@ -8,7 +8,8 @@ import {
   Database, 
   Layers, 
   BookOpen,
-  Church
+  Church,
+  UserPlus
 } from 'lucide-react';
 import { CourseSession } from '../types';
 
@@ -16,6 +17,7 @@ export type NavTab =
   | 'dashboard' 
   | 'scanner' 
   | 'manual' 
+  | 'register'
   | 'students' 
   | 'editor' 
   | 'stats' 
@@ -133,6 +135,12 @@ export const Navbar: React.FC<NavbarProps> = ({
           onClick={() => setCurrentTab('manual')}
           icon={<UserCheck className="w-4 h-4" />}
           label="መታወቂያ ለረሱ / በእጅ"
+        />
+        <TabButton
+          active={currentTab === 'register'}
+          onClick={() => setCurrentTab('register')}
+          icon={<UserPlus className="w-4 h-4" />}
+          label="የአዲስ ተማሪ ምዝገባ"
         />
         <TabButton
           active={currentTab === 'stats'}

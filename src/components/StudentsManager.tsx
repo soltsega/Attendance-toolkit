@@ -20,7 +20,7 @@ import { IdCardPrinter } from './IdCardPrinter';
 
 interface StudentsManagerProps {
   students: Student[];
-  onSaveStudent: (student: Partial<Student>) => Promise<void>;
+  onSaveStudent: (student: Partial<Student>) => Promise<any>;
   onDeleteStudent: (id: string) => Promise<void>;
 }
 
@@ -43,7 +43,7 @@ export const StudentsManager: React.FC<StudentsManagerProps> = ({
     gender: 'M',
     phone: '',
     parent_phone: '',
-    grade_group: 'መካከለኛ',
+    grade_group: '፩ኛ ክፍል',
     avatar_color: '#781A28'
   });
 
@@ -54,8 +54,7 @@ export const StudentsManager: React.FC<StudentsManagerProps> = ({
 
   const filteredStudents = students.filter((student) => {
     if (selectedGrade !== 'ሁሉንም') {
-      const normalizedGrade = selectedGrade.split(' ')[0];
-      if (!student.grade_group.includes(normalizedGrade)) return false;
+      if (student.grade_group !== selectedGrade) return false;
     }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -79,7 +78,7 @@ export const StudentsManager: React.FC<StudentsManagerProps> = ({
       gender: 'M',
       phone: '',
       parent_phone: '',
-      grade_group: 'መካከለኛ',
+      grade_group: '፩ኛ ክፍል',
       avatar_color: AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)],
       is_active: true
     });
@@ -342,12 +341,12 @@ export const StudentsManager: React.FC<StudentsManagerProps> = ({
                 <div>
                   <label className="block text-xs font-bold text-gray-700 mb-1">የክፍል ደረጃ / ቡድን</label>
                   <select
-                    value={formData.grade_group || 'መካከለኛ'}
+                    value={formData.grade_group || '፩ኛ ክፍል'}
                     onChange={(e) => setFormData({ ...formData, grade_group: e.target.value })}
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:border-[#781A28] outline-none bg-white"
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:border-[#781A28] outline-none bg-white font-semibold"
                   >
                     {GRADE_GROUPS.filter((g) => g !== 'ሁሉንም').map((g) => (
-                      <option key={g} value={g.split(' ')[0]}>
+                      <option key={g} value={g}>
                         {g}
                       </option>
                     ))}

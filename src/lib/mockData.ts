@@ -1,6 +1,22 @@
 import { Student, CourseSession, AttendanceRecord } from '../types';
 import { getTodayDateString } from './ethiopianCalendar';
 
+export const GRADE_GROUPS = [
+  'ሁሉንም',
+  '፩ኛ ክፍል',
+  '፪ኛ ክፍል',
+  '፫ኛ ክፍል',
+  '፬ኛ ክፍል',
+  '፭ኛ ክፍል',
+  '፮ኛ ክፍል',
+  '፯ኛ ክፍል',
+  '፰ኛ ክፍል',
+  '፱ኛ ክፍል',
+  '፲ኛ ክፍል',
+  '፲፩ኛ ክፍል',
+  '፲፪ኛ ክፍል'
+];
+
 export const INITIAL_STUDENTS: Student[] = [
   {
     id: 's-1',
@@ -10,7 +26,7 @@ export const INITIAL_STUDENTS: Student[] = [
     gender: 'M',
     phone: '0911223344',
     parent_phone: '0911001122',
-    grade_group: 'ወጣቶች',
+    grade_group: '፲፪ኛ ክፍል',
     avatar_color: '#781A28',
     is_active: true,
     registered_date: '2024-01-15'
@@ -23,7 +39,7 @@ export const INITIAL_STUDENTS: Student[] = [
     gender: 'F',
     phone: '0922334455',
     parent_phone: '0922112233',
-    grade_group: 'ወጣቶች',
+    grade_group: '፲፩ኛ ክፍል',
     avatar_color: '#8D1E2D',
     is_active: true,
     registered_date: '2024-01-15'
@@ -36,7 +52,7 @@ export const INITIAL_STUDENTS: Student[] = [
     gender: 'M',
     phone: '0933445566',
     parent_phone: '0933223344',
-    grade_group: 'መካከለኛ',
+    grade_group: '፲ኛ ክፍል',
     avatar_color: '#1E40AF',
     is_active: true,
     registered_date: '2024-02-01'
@@ -49,7 +65,7 @@ export const INITIAL_STUDENTS: Student[] = [
     gender: 'F',
     phone: '0944556677',
     parent_phone: '0944334455',
-    grade_group: 'መካከለኛ',
+    grade_group: '፱ኛ ክፍል',
     avatar_color: '#065F46',
     is_active: true,
     registered_date: '2024-02-01'
@@ -62,7 +78,7 @@ export const INITIAL_STUDENTS: Student[] = [
     gender: 'M',
     phone: '0955667788',
     parent_phone: '0955445566',
-    grade_group: 'አዳጊዎች',
+    grade_group: '፰ኛ ክፍል',
     avatar_color: '#92400E',
     is_active: true,
     registered_date: '2024-02-10'
@@ -75,7 +91,7 @@ export const INITIAL_STUDENTS: Student[] = [
     gender: 'F',
     phone: '0966778899',
     parent_phone: '0966556677',
-    grade_group: 'አዳጊዎች',
+    grade_group: '፯ኛ ክፍል',
     avatar_color: '#7C2D12',
     is_active: true,
     registered_date: '2024-02-10'
@@ -88,7 +104,7 @@ export const INITIAL_STUDENTS: Student[] = [
     gender: 'M',
     phone: '0977889900',
     parent_phone: '0977667788',
-    grade_group: 'ሕፃናት',
+    grade_group: '፬ኛ ክፍል',
     avatar_color: '#312E81',
     is_active: true,
     registered_date: '2024-03-01'
@@ -101,7 +117,7 @@ export const INITIAL_STUDENTS: Student[] = [
     gender: 'F',
     phone: '0988990011',
     parent_phone: '0988778899',
-    grade_group: 'ሕፃናት',
+    grade_group: '፫ኛ ክፍል',
     avatar_color: '#4C1D95',
     is_active: true,
     registered_date: '2024-03-01'
@@ -114,7 +130,7 @@ export const INITIAL_STUDENTS: Student[] = [
     gender: 'M',
     phone: '0999001122',
     parent_phone: '0999887766',
-    grade_group: 'ተተኪዎች',
+    grade_group: '፪ኛ ክፍል',
     avatar_color: '#164E63',
     is_active: true,
     registered_date: '2024-03-15'
@@ -127,7 +143,7 @@ export const INITIAL_STUDENTS: Student[] = [
     gender: 'F',
     phone: '0910112233',
     parent_phone: '0910001122',
-    grade_group: 'ተተኪዎች',
+    grade_group: '፩ኛ ክፍል',
     avatar_color: '#831843',
     is_active: true,
     registered_date: '2024-03-15'
@@ -257,28 +273,7 @@ export const INITIAL_ATTENDANCE: AttendanceRecord[] = [
   { id: 'att-p2-7', session_id: 'sess-prev-2', student_id: 's-7', status: 'present', marked_via: 'qr_scan', check_in_time: '08:22:00', timestamp: '2026-11-02T08:22:00Z' },
   { id: 'att-p2-8', session_id: 'sess-prev-2', student_id: 's-8', status: 'present', marked_via: 'qr_scan', check_in_time: '08:30:00', timestamp: '2026-11-02T08:30:00Z' },
   { id: 'att-p2-9', session_id: 'sess-prev-2', student_id: 's-9', status: 'permission', marked_via: 'manual', check_in_time: '-', timestamp: '2026-11-02T08:30:00Z' },
-  { id: 'att-p2-10', session_id: 'sess-prev-2', student_id: 's-10', status: 'present', marked_via: 'qr_scan', check_in_time: '08:27:00', timestamp: '2026-11-02T08:27:00Z' },
-
-  // Past session 3
-  { id: 'att-p3-1', session_id: 'sess-prev-3', student_id: 's-1', status: 'present', marked_via: 'qr_scan', check_in_time: '08:50:00', timestamp: '2026-10-26T08:50:00Z' },
-  { id: 'att-p3-2', session_id: 'sess-prev-3', student_id: 's-2', status: 'present', marked_via: 'qr_scan', check_in_time: '08:55:00', timestamp: '2026-10-26T08:55:00Z' },
-  { id: 'att-p3-3', session_id: 'sess-prev-3', student_id: 's-3', status: 'present', marked_via: 'qr_scan', check_in_time: '08:58:00', timestamp: '2026-10-26T08:58:00Z' },
-  { id: 'att-p3-4', session_id: 'sess-prev-3', student_id: 's-4', status: 'present', marked_via: 'qr_scan', check_in_time: '08:59:00', timestamp: '2026-10-26T08:59:00Z' },
-  { id: 'att-p3-5', session_id: 'sess-prev-3', student_id: 's-5', status: 'present', marked_via: 'qr_scan', check_in_time: '09:02:00', timestamp: '2026-10-26T09:02:00Z' },
-  { id: 'att-p3-6', session_id: 'sess-prev-3', student_id: 's-6', status: 'late', marked_via: 'manual', check_in_time: '09:40:00', timestamp: '2026-10-26T09:40:00Z' },
-  { id: 'att-p3-7', session_id: 'sess-prev-3', student_id: 's-7', status: 'absent', marked_via: 'manual', check_in_time: '-', timestamp: '2026-10-26T11:30:00Z' },
-  { id: 'att-p3-8', session_id: 'sess-prev-3', student_id: 's-8', status: 'present', marked_via: 'qr_scan', check_in_time: '08:45:00', timestamp: '2026-10-26T08:45:00Z' },
-  { id: 'att-p3-9', session_id: 'sess-prev-3', student_id: 's-9', status: 'present', marked_via: 'qr_scan', check_in_time: '08:51:00', timestamp: '2026-10-26T08:51:00Z' },
-  { id: 'att-p3-10', session_id: 'sess-prev-3', student_id: 's-10', status: 'present', marked_via: 'qr_scan', check_in_time: '08:54:00', timestamp: '2026-10-26T08:54:00Z' }
-];
-
-export const GRADE_GROUPS = [
-  'ሁሉንም',
-  'ሕፃናት (ከ 4 - 8 ዓመት)',
-  'አዳጊዎች (ከ 9 - 13 ዓመት)',
-  'መካከለኛ (ከ 14 - 18 ዓመት)',
-  'ወጣቶች (ከ 19 ዓመት በላይ)',
-  'ተተኪዎች (አዳዲስ ተማሪዎች)'
+  { id: 'att-p2-10', session_id: 'sess-prev-2', student_id: 's-10', status: 'present', marked_via: 'qr_scan', check_in_time: '08:27:00', timestamp: '2026-11-02T08:27:00Z' }
 ];
 
 export const STATUS_TRANSLATIONS: Record<string, { label: string; color: string; bg: string; border: string }> = {
@@ -307,4 +302,3 @@ export const STATUS_TRANSLATIONS: Record<string, { label: string; color: string;
     border: 'border-rose-200'
   }
 };
-

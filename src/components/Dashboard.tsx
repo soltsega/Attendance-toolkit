@@ -8,10 +8,11 @@ import {
   Clock, 
   Users, 
   Flame, 
-  Sparkles,
-  ArrowRight,
-  BookOpen,
-  Church
+  Sparkles, 
+  ArrowRight, 
+  BookOpen, 
+  Church,
+  UserPlus
 } from 'lucide-react';
 import { CourseSession, Student, AttendanceRecord } from '../types';
 import { NavTab } from './Navbar';
@@ -186,7 +187,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       </div>
 
       {/* Fast Action Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div
           onClick={() => onNavigate('scanner')}
           className="bg-white p-5 rounded-2xl shadow-sm border border-amber-900/10 hover:border-[#781A28] cursor-pointer transition-all group"
@@ -213,13 +214,31 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <UserCheck className="w-6 h-6" />
           </div>
           <h4 className="font-bold text-base text-gray-900 group-hover:text-[#781A28] transition-colors">
-            መታወቂያ ለረሱ ተማሪዎች
+            መታወቂያ ለረሱ
           </h4>
           <p className="text-xs text-gray-500 mt-1">
             ካርዳቸውን ለረሱ ተማሪዎች በስም ወይም በስልክ ፈልገው በአንድ ጠቅታ ያጽድቁ።
           </p>
           <span className="mt-4 text-xs font-bold text-[#781A28] flex items-center gap-1">
             በእጅ መዝግብ <ArrowRight className="w-3.5 h-3.5" />
+          </span>
+        </div>
+
+        <div
+          onClick={() => onNavigate('register')}
+          className="bg-white p-5 rounded-2xl shadow-sm border border-amber-900/10 hover:border-[#781A28] cursor-pointer transition-all group"
+        >
+          <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+            <UserPlus className="w-6 h-6" />
+          </div>
+          <h4 className="font-bold text-base text-gray-900 group-hover:text-[#781A28] transition-colors">
+            የአዲስ ተማሪ ምዝገባ
+          </h4>
+          <p className="text-xs text-gray-500 mt-1">
+            አዳዲስ ተማሪዎችን መዝግበው ወዲያውኑ የ QR መታወቂያ ካርድ ያውጡ።
+          </p>
+          <span className="mt-4 text-xs font-bold text-[#781A28] flex items-center gap-1">
+            ተማሪ መዝግብ <ArrowRight className="w-3.5 h-3.5" />
           </span>
         </div>
 
@@ -231,7 +250,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <Printer className="w-6 h-6" />
           </div>
           <h4 className="font-bold text-base text-gray-900 group-hover:text-[#781A28] transition-colors">
-            የተማሪዎች ካርድ & ባች ማተሚያ
+            ካርድ & ባች ማተሚያ
           </h4>
           <p className="text-xs text-gray-500 mt-1">
             የእያንዳንዱን ተማሪ መታወቂያ በ QR ኮድ በወረቀት (A4) ላይ አትመው ያዘጋጁ።
