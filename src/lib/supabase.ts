@@ -5,16 +5,32 @@ const SUPABASE_URL_KEY = 'sunday_school_supabase_url';
 const SUPABASE_ANON_KEY = 'sunday_school_supabase_anon_key';
 
 export function getStoredSupabaseConfig() {
-  const envUrl = import.meta.env.VITE_SUPABASE_URL || '';
-  const envKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+  const envUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/^["']|["']$/g, '');
+  const envKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim().replace(/^["']|["']$/g, '');
 
-  const storedUrl = localStorage.getItem(SUPABASE_URL_KEY) || envUrl;
-  const storedKey = localStorage.getItem(SUPABASE_ANON_KEY) || envKey;
+  const hasValidEnv = Boolean(
+    envUrl &&
+    envKey &&
+    envUrl !== 'https://your-project.supabase.co' &&
+    envKey !== 'your-anon-public-key'
+  );
+
+  // Always prefer configured .env / Vercel environment variables so stale localStorage entries never break deployments
+  if (hasValidEnv) {
+    return {
+      url: envUrl,
+      anonKey: envKey,
+      isEnv: true
+    };
+  }
+
+  const storedUrl = (localStorage.getItem(SUPABASE_URL_KEY) || '').trim();
+  const storedKey = (localStorage.getItem(SUPABASE_ANON_KEY) || '').trim();
 
   return {
-    url: storedUrl.trim(),
-    anonKey: storedKey.trim(),
-    isEnv: Boolean(envUrl && envKey)
+    url: storedUrl,
+    anonKey: storedKey,
+    isEnv: false
   };
 }
 
