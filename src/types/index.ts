@@ -1,5 +1,38 @@
 export type AttendanceStatus = 'present' | 'absent' | 'late' | 'permission';
 
+export type AdminRole = 'super_admin' | 'admin';
+
+export interface AdminUser {
+  id: string;
+  username: string;
+  email: string;
+  full_name: string;
+  christian_name?: string;
+  phone?: string;
+  assigned_grade: string;
+  role: AdminRole;
+  password_hash: string;
+  is_active: boolean;
+  created_at: string;
+  last_login_at?: string;
+}
+
+export interface AdminInvite {
+  id: string;
+  token: string;
+  invited_name?: string;
+  invited_email?: string;
+  assigned_grade: string;
+  role: 'admin';
+  created_by?: string;
+  created_by_name?: string;
+  is_used: boolean;
+  used_at?: string;
+  used_by_admin_id?: string;
+  expires_at: string;
+  created_at: string;
+}
+
 export interface Student {
   id: string;
   student_id_code: string; // Unique QR payload e.g. "SS-2024-001"

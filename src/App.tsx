@@ -10,7 +10,10 @@ import { SessionsManager } from './components/SessionsManager';
 import { SupabaseSetupModal } from './components/SupabaseSetupModal';
 import { StudentRegistrationForm } from './components/StudentRegistrationForm';
 import { QuickAddCourseModal } from './components/CourseQuickAdd';
+import { AdminAuthScreen } from './components/AdminAuthScreen';
+import { AdminManagement } from './components/AdminManagement';
 import { SUNDAY_SCHOOL_FULL_NAME } from './lib/constants';
+import { clearAdminSession, fetchAdmins, getSavedAdminId } from './lib/auth';
 
 import { 
   fetchStudents, 
@@ -26,7 +29,14 @@ import {
   initDefaultData 
 } from './lib/storage';
 import { getSupabaseClient } from './lib/supabase';
-import { Student, CourseSession, AttendanceRecord, AttendanceStatus } from './types';
+import { AdminUser, Student, CourseSession, AttendanceRecord, AttendanceStatus } from './types';
+
+function readInviteTokenFromUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  const token = params.get('invite');
+  return token ? token.trim() : null;
+}
 
 export function App() {
   const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
@@ -39,18 +49,35 @@ export function App() {
   const [isSupabaseConnected, setIsSupabaseConnected] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
 
+  const [currentAdmin, setCurrentAdmin] = useState<AdminUser | null>(null);
+  const [hasSuperAdmin, setHasSuperAdmin] = useState<boolean>(false);
+  const [inviteToken, setInviteToken] = useState<string | null>(() => readInviteTokenFromUrl());
+
   // Initialize and load data
   const loadAllData = async () => {
     initDefaultData();
-    const [fetchedStudents, fetchedSessions, fetchedAttendance] = await Promise.all([
+    const [fetchedStudents, fetchedSessions, fetchedAttendance, fetchedAdmins] = await Promise.all([
       fetchStudents(),
       fetchSessions(),
-      fetchAttendance()
+      fetchAttendance(),
+      fetchAdmins()
     ]);
 
     setStudents(fetchedStudents);
     setSessions(fetchedSessions);
     setAttendanceRecords(fetchedAttendance);
+    setHasSuperAdmin(fetchedAdmins.some((a) => a.role === 'super_admin'));
+
+    const savedAdminId = getSavedAdminId();
+    if (savedAdminId) {
+      const matched = fetchedAdmins.find((a) => a.id === savedAdminId && a.is_active);
+      if (matched) {
+        setCurrentAdmin(matched);
+      } else {
+        clearAdminSession();
+        setCurrentAdmin(null);
+      }
+    }
 
     // Pick active session
     if (fetchedSessions.length > 0) {
@@ -83,7 +110,8 @@ export function App() {
       studentId,
       status,
       markedVia: currentTab === 'scanner' ? 'qr_scan' : 'manual',
-      notes
+      notes,
+      markedBy: currentAdmin?.full_name || 'አስተዳዳሪ'
     });
 
     setAttendanceRecords((prev) => {
@@ -148,9 +176,10 @@ export function App() {
 
   // Handler: Update Attendance record
   const handleUpdateRecord = async (record: AttendanceRecord) => {
-    await updateAttendanceRecord(record);
+    const updated = { ...record, marked_by: currentAdmin?.full_name || record.marked_by || 'አስተዳዳሪ' };
+    await updateAttendanceRecord(updated);
     setAttendanceRecords((prev) =>
-      prev.map((r) => (r.id === record.id ? record : r))
+      prev.map((r) => (r.id === updated.id ? updated : r))
     );
   };
 
@@ -168,7 +197,8 @@ export function App() {
       status,
       markedVia: 'manual',
       checkInTime: time,
-      notes
+      notes,
+      markedBy: currentAdmin?.full_name || 'አስተዳዳሪ'
     });
     setAttendanceRecords((prev) => [newRecord, ...prev]);
   };
@@ -183,6 +213,61 @@ export function App() {
     (r) => r.session_id === activeSessionId && (r.status === 'present' || r.status === 'late')
   ).length;
 
+  const handleClearInviteToken = () => {
+    setInviteToken(null);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('invite');
+      window.history.replaceState({}, '', url.pathname + url.search);
+    }
+  };
+
+  const handleLogout = () => {
+    clearAdminSession();
+    setCurrentAdmin(null);
+    setCurrentTab('dashboard');
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F8F6F0]">
+        <div className="text-center">
+          <div className="w-12 h-12 rounded-full border-4 border-[#781A28] border-t-transparent animate-spin mx-auto mb-4" />
+          <p className="text-sm font-bold text-gray-700">መረጃዎች በመጫን ላይ ናቸው...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (inviteToken || !currentAdmin) {
+    return (
+      <>
+        <AdminAuthScreen
+          hasSuperAdmin={hasSuperAdmin}
+          inviteToken={inviteToken}
+          onClearInviteToken={handleClearInviteToken}
+          onAuthenticated={(admin) => {
+            setCurrentAdmin(admin);
+            setHasSuperAdmin(true);
+            setCurrentTab('dashboard');
+          }}
+          onOpenSupabaseModal={() => setIsSupabaseModalOpen(true)}
+          isSupabaseConnected={isSupabaseConnected}
+          onPublicRegisterStudent={handleSaveStudent}
+          studentsCount={students.length}
+        />
+        <SupabaseSetupModal
+          isOpen={isSupabaseModalOpen}
+          onClose={() => setIsSupabaseModalOpen(false)}
+          onConfigUpdated={() => {
+            setIsSupabaseConnected(Boolean(getSupabaseClient()));
+            loadAllData();
+          }}
+        />
+      </>
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F8F6F0]">
       {/* Top Spiritual Navigation */}
@@ -196,6 +281,8 @@ export function App() {
         onOpenSupabaseModal={() => setIsSupabaseModalOpen(true)}
         onOpenAddCourse={() => setIsAddCourseModalOpen(true)}
         todayCount={todayCount}
+        currentAdmin={currentAdmin}
+        onLogout={handleLogout}
       />
 
       {/* Main Content Body */}
@@ -287,6 +374,10 @@ export function App() {
                 onSaveSession={handleSaveSession}
                 onDeleteSession={handleDeleteSession}
               />
+            )}
+
+            {currentTab === 'admins' && currentAdmin.role === 'super_admin' && (
+              <AdminManagement currentAdmin={currentAdmin} />
             )}
           </>
         )}

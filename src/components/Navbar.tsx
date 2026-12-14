@@ -10,9 +10,11 @@ import {
   BookOpen,
   Church,
   UserPlus,
-  Plus
+  Plus,
+  ShieldCheck,
+  LogOut
 } from 'lucide-react';
-import { CourseSession } from '../types';
+import { AdminUser, CourseSession } from '../types';
 import { CHURCH_NAME, SUNDAY_SCHOOL_FULL_NAME, SUNDAY_SCHOOL_SHORT_NAME } from '../lib/constants';
 
 export type NavTab = 
@@ -23,7 +25,8 @@ export type NavTab =
   | 'students' 
   | 'editor' 
   | 'stats' 
-  | 'sessions';
+  | 'sessions'
+  | 'admins';
 
 interface NavbarProps {
   currentTab: NavTab;
@@ -35,6 +38,8 @@ interface NavbarProps {
   onOpenSupabaseModal: () => void;
   onOpenAddCourse: () => void;
   todayCount: number;
+  currentAdmin: AdminUser;
+  onLogout: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -46,7 +51,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   isSupabaseConnected,
   onOpenSupabaseModal,
   onOpenAddCourse,
-  todayCount
+  todayCount,
+  currentAdmin,
+  onLogout
 }) => {
   return (
     <header className="no-print bg-[#58111A] text-white shadow-lg border-b-4 border-[#C59B27] sticky top-0 z-40">
@@ -61,19 +68,39 @@ export const Navbar: React.FC<NavbarProps> = ({
           </span>
         </div>
         
-        {/* Database Status Button */}
-        <button
-          onClick={onOpenSupabaseModal}
-          className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold transition-all ${
-            isSupabaseConnected 
-              ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-600/40' 
-              : 'bg-amber-600/30 text-amber-300 border border-amber-500/40 hover:bg-amber-600/40'
-          }`}
-          title="Supabase የውሂብ ጎታ ሁኔታ"
-        >
-          <Database className="w-3 h-3" />
-          <span>{isSupabaseConnected ? 'Supabase ተገናኝቷል' : 'Supabase ማገናኛ (አማራጭ)'}</span>
-        </button>
+        {/* Right Controls: Admin Badge + Logout + Database Status */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 bg-white/10 px-2.5 py-0.5 rounded-full text-[11px] border border-white/15">
+            <span className="font-bold text-white">{currentAdmin.full_name}</span>
+            <span className="px-1.5 py-0.2 rounded-full bg-[#C59B27] text-[#58111A] font-extrabold text-[10px]">
+              {currentAdmin.role === 'super_admin' ? 'ዋና አስተዳዳሪ' : 'አስተዳዳሪ'}
+            </span>
+          </div>
+
+          {currentAdmin.role === 'super_admin' && (
+            <button
+              onClick={onOpenSupabaseModal}
+              className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold transition-all ${
+                isSupabaseConnected 
+                  ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-600/40' 
+                  : 'bg-amber-600/30 text-amber-300 border border-amber-500/40 hover:bg-amber-600/40'
+              }`}
+              title="Supabase የውሂብ ጎታ ሁኔታ"
+            >
+              <Database className="w-3 h-3" />
+              <span>{isSupabaseConnected ? 'Supabase ተገናኝቷል' : 'Supabase ማገናኛ'}</span>
+            </button>
+          )}
+
+          <button
+            onClick={onLogout}
+            className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-600/40 hover:bg-rose-600/70 text-white border border-rose-400/40 transition-all"
+            title="ከመለያ ውጣ"
+          >
+            <LogOut className="w-3 h-3" />
+            <span>ውጣ</span>
+          </button>
+        </div>
       </div>
 
       {/* Main Header Row */}
@@ -184,6 +211,14 @@ export const Navbar: React.FC<NavbarProps> = ({
           icon={<BookOpen className="w-4 h-4" />}
           label="ኮርሶች / ትምህርቶች"
         />
+        {currentAdmin.role === 'super_admin' && (
+          <TabButton
+            active={currentTab === 'admins'}
+            onClick={() => setCurrentTab('admins')}
+            icon={<ShieldCheck className="w-4 h-4" />}
+            label="አስተዳዳሪዎች"
+          />
+        )}
       </div>
     </header>
   );

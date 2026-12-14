@@ -266,6 +266,7 @@ export async function recordAttendance(record: {
   markedVia: 'qr_scan' | 'manual';
   notes?: string;
   checkInTime?: string;
+  markedBy?: string;
 }): Promise<AttendanceRecord> {
   const supabase = getSupabaseClient();
   const records = getLocal<AttendanceRecord[]>(STORAGE_KEYS.ATTENDANCE, INITIAL_ATTENDANCE);
@@ -287,7 +288,7 @@ export async function recordAttendance(record: {
     timestamp: now,
     notes: record.notes ?? (existingIdx >= 0 ? records[existingIdx].notes : ''),
     updated_at: now,
-    marked_by: 'አስተዳዳሪ'
+    marked_by: record.markedBy || 'አስተዳዳሪ'
   };
 
   if (supabase) {

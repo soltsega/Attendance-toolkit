@@ -54,23 +54,63 @@ CREATE TABLE IF NOT EXISTS public.attendance_records (
     CONSTRAINT unique_session_student UNIQUE (session_id, student_id)
 );
 
--- 5. Indexes for fast queries & analytics
+-- 5. Create Admins Table (የአስተዳዳሪዎች ሰንጠረዥ - Super Admin & Admins)
+CREATE TABLE IF NOT EXISTS public.admins (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    username VARCHAR(100) UNIQUE NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    full_name VARCHAR(255) NOT NULL,
+    christian_name VARCHAR(255),
+    phone VARCHAR(30),
+    assigned_grade VARCHAR(100) DEFAULT 'ሁሉንም',
+    role VARCHAR(20) NOT NULL DEFAULT 'admin' CHECK (role IN ('super_admin', 'admin')),
+    password_hash TEXT NOT NULL,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    last_login_at TIMESTAMP WITH TIME ZONE
+);
+
+-- 6. Create One-Time Admin Invites Table (የአንድ ጊዜ የአስተዳዳሪ መጋበዣ ሊንኮች)
+CREATE TABLE IF NOT EXISTS public.admin_invites (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    token VARCHAR(128) UNIQUE NOT NULL,
+    invited_name VARCHAR(255),
+    invited_email VARCHAR(255),
+    assigned_grade VARCHAR(100) DEFAULT 'ሁሉንም',
+    role VARCHAR(20) NOT NULL DEFAULT 'admin' CHECK (role IN ('admin')),
+    created_by UUID REFERENCES public.admins(id) ON DELETE SET NULL,
+    created_by_name VARCHAR(255),
+    is_used BOOLEAN DEFAULT FALSE,
+    used_at TIMESTAMP WITH TIME ZONE,
+    used_by_admin_id UUID REFERENCES public.admins(id) ON DELETE SET NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- 7. Indexes for fast queries & analytics
 CREATE INDEX IF NOT EXISTS idx_students_id_code ON public.students(student_id_code);
 CREATE INDEX IF NOT EXISTS idx_students_grade ON public.students(grade_group);
 CREATE INDEX IF NOT EXISTS idx_sessions_date ON public.course_sessions(session_date);
 CREATE INDEX IF NOT EXISTS idx_attendance_session ON public.attendance_records(session_id);
 CREATE INDEX IF NOT EXISTS idx_attendance_student ON public.attendance_records(student_id);
 CREATE INDEX IF NOT EXISTS idx_attendance_status ON public.attendance_records(status);
+CREATE INDEX IF NOT EXISTS idx_admins_username ON public.admins(username);
+CREATE INDEX IF NOT EXISTS idx_admins_email ON public.admins(email);
+CREATE INDEX IF NOT EXISTS idx_admin_invites_token ON public.admin_invites(token);
 
--- 6. Table Grants & Row Level Security (RLS) Settings
+-- 8. Table Grants & Row Level Security (RLS) Settings
 GRANT USAGE ON SCHEMA public TO anon, authenticated;
 GRANT ALL ON TABLE public.students TO anon, authenticated;
 GRANT ALL ON TABLE public.course_sessions TO anon, authenticated;
 GRANT ALL ON TABLE public.attendance_records TO anon, authenticated;
+GRANT ALL ON TABLE public.admins TO anon, authenticated;
+GRANT ALL ON TABLE public.admin_invites TO anon, authenticated;
 
 ALTER TABLE public.students ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.attendance_records ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.admins ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.admin_invites ENABLE ROW LEVEL SECURITY;
 
 -- Allow public read & write access for Sunday School app users/admins
 DROP POLICY IF EXISTS "Allow public read access to students" ON public.students;
@@ -85,7 +125,13 @@ DROP POLICY IF EXISTS "Allow public read access to attendance" ON public.attenda
 DROP POLICY IF EXISTS "Allow public insert/update to attendance" ON public.attendance_records;
 CREATE POLICY "Allow public insert/update to attendance" ON public.attendance_records FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 
--- 7. Realtime Enablement (Optional for instant live sync)
+DROP POLICY IF EXISTS "Allow public access to admins" ON public.admins;
+CREATE POLICY "Allow public access to admins" ON public.admins FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Allow public access to admin_invites" ON public.admin_invites;
+CREATE POLICY "Allow public access to admin_invites" ON public.admin_invites FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+-- 9. Realtime Enablement (Optional for instant live sync)
 DO $$
 BEGIN
   ALTER PUBLICATION supabase_realtime ADD TABLE public.attendance_records;
@@ -104,7 +150,19 @@ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
--- 8. Seed Sample Data (የመጀመሪያ ናሙና መረጃዎች)
+DO $$
+BEGIN
+  ALTER PUBLICATION supabase_realtime ADD TABLE public.admins;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+DO $$
+BEGIN
+  ALTER PUBLICATION supabase_realtime ADD TABLE public.admin_invites;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+-- 10. Seed Sample Data (የመጀመሪያ ናሙና መረጃዎች)
 INSERT INTO public.students (student_id_code, full_name, christian_name, gender, phone, parent_phone, grade_group, avatar_color) VALUES
 ('SS-2024-001', 'ዮናታን ተክሌ', 'ወልደ ማርያም', 'M', '0911223344', '0911001122', '፲፪ኛ ክፍል', '#781A28'),
 ('SS-2024-002', 'ሰላማዊት አበበ', 'ወለተ ዮሐንስ', 'F', '0922334455', '0922112233', '፲፩ኛ ክፍል', '#8D1E2D'),
@@ -116,4 +174,5 @@ INSERT INTO public.students (student_id_code, full_name, christian_name, gender,
 ('SS-2024-008', 'ኤልሳቤጥ ግርማ', 'አመተ ማርያም', 'F', '0988990011', '0988778899', '፫ኛ ክፍል', '#4C1D95')
 ON CONFLICT (student_id_code) DO NOTHING;
 
--- 8. Courses/Sessions are added dynamically by the admin in the app before taking attendance.
+-- Refresh PostgREST schema cache immediately
+NOTIFY pgrst, 'reload schema';
