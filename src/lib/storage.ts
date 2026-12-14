@@ -6,8 +6,22 @@ import { getCurrentTimeString } from './ethiopianCalendar';
 const STORAGE_KEYS = {
   STUDENTS: 'sunday_school_students',
   SESSIONS: 'sunday_school_sessions',
-  ATTENDANCE: 'sunday_school_attendance'
+  ATTENDANCE: 'sunday_school_attendance',
+  MIGRATED_COURSES: 'wulude_yared_courses_clean_v1'
 };
+
+const PLACEHOLDER_SESSION_IDS = new Set(['sess-today', 'sess-prev-1', 'sess-prev-2', 'sess-prev-3']);
+
+function generateUUID(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
 
 // -------------------------------------------------------------
 // Local Storage Helpers
@@ -41,6 +55,19 @@ export function initDefaultData() {
   if (!localStorage.getItem(STORAGE_KEYS.ATTENDANCE)) {
     setLocal(STORAGE_KEYS.ATTENDANCE, INITIAL_ATTENDANCE);
   }
+
+  // One-time cleanup of old hardcoded placeholder sessions/attendance
+  if (!localStorage.getItem(STORAGE_KEYS.MIGRATED_COURSES)) {
+    const existingSessions = getLocal<CourseSession[]>(STORAGE_KEYS.SESSIONS, []);
+    const cleanedSessions = existingSessions.filter((s) => !PLACEHOLDER_SESSION_IDS.has(s.id));
+    setLocal(STORAGE_KEYS.SESSIONS, cleanedSessions);
+
+    const existingAttendance = getLocal<AttendanceRecord[]>(STORAGE_KEYS.ATTENDANCE, []);
+    const cleanedAttendance = existingAttendance.filter((r) => !PLACEHOLDER_SESSION_IDS.has(r.session_id));
+    setLocal(STORAGE_KEYS.ATTENDANCE, cleanedAttendance);
+
+    localStorage.setItem(STORAGE_KEYS.MIGRATED_COURSES, 'true');
+  }
 }
 
 // -------------------------------------------------------------
@@ -55,7 +82,7 @@ export async function fetchStudents(): Promise<Student[]> {
         .select('*')
         .order('created_at', { ascending: false });
       
-      if (!error && data && data.length > 0) {
+      if (!error && data) {
         return data as Student[];
       }
     } catch (e) {
@@ -70,14 +97,14 @@ export async function saveStudent(student: Partial<Student>): Promise<Student> {
   const students = getLocal<Student[]>(STORAGE_KEYS.STUDENTS, INITIAL_STUDENTS);
 
   const newStudent: Student = {
-    id: student.id || `stu-${Date.now()}`,
+    id: student.id || generateUUID(),
     student_id_code: student.student_id_code || `SS-${Date.now().toString().slice(-4)}`,
     full_name: student.full_name || '',
     christian_name: student.christian_name || '',
     gender: student.gender || 'M',
     phone: student.phone || '',
     parent_phone: student.parent_phone || '',
-    grade_group: student.grade_group || 'መካከለኛ',
+    grade_group: student.grade_group || '፩ኛ ክፍል',
     avatar_color: student.avatar_color || '#781A28',
     is_active: student.is_active ?? true,
     registered_date: student.registered_date || new Date().toISOString().split('T')[0]
@@ -86,7 +113,16 @@ export async function saveStudent(student: Partial<Student>): Promise<Student> {
   // Try Supabase first if available
   if (supabase) {
     try {
-      await supabase.from('students').upsert([newStudent]);
+      const { data, error } = await supabase
+        .from('students')
+        .upsert([newStudent], { onConflict: 'student_id_code' })
+        .select()
+        .single();
+      if (error) {
+        console.warn('Supabase student upsert error:', error.message);
+      } else if (data) {
+        Object.assign(newStudent, data);
+      }
     } catch (e) {
       console.warn('Supabase upsert failed, saved locally:', e);
     }
@@ -129,7 +165,7 @@ export async function fetchSessions(): Promise<CourseSession[]> {
         .select('*')
         .order('session_date', { ascending: false });
       
-      if (!error && data && data.length > 0) {
+      if (!error && data) {
         return data as CourseSession[];
       }
     } catch (e) {
@@ -144,9 +180,9 @@ export async function saveSession(session: Partial<CourseSession>): Promise<Cour
   const sessions = getLocal<CourseSession[]>(STORAGE_KEYS.SESSIONS, INITIAL_SESSIONS);
 
   const newSession: CourseSession = {
-    id: session.id || `sess-${Date.now()}`,
-    title: session.title || 'ያልተገለጸ ርዕስ',
-    course_code: session.course_code || 'COURSE-101',
+    id: session.id || generateUUID(),
+    title: session.title || 'ያልተገለጸ ኮርስ',
+    course_code: session.course_code || '',
     session_date: session.session_date || new Date().toISOString().split('T')[0],
     ethiopian_date: session.ethiopian_date || '',
     start_time: session.start_time || '09:00',
@@ -159,7 +195,16 @@ export async function saveSession(session: Partial<CourseSession>): Promise<Cour
 
   if (supabase) {
     try {
-      await supabase.from('course_sessions').upsert([newSession]);
+      const { data, error } = await supabase
+        .from('course_sessions')
+        .upsert([newSession])
+        .select()
+        .single();
+      if (error) {
+        console.warn('Supabase session upsert error:', error.message);
+      } else if (data) {
+        Object.assign(newSession, data);
+      }
     } catch (e) {
       console.warn('Supabase upsert failed for session:', e);
     }
@@ -176,6 +221,22 @@ export async function saveSession(session: Partial<CourseSession>): Promise<Cour
   return newSession;
 }
 
+export async function deleteSession(sessionId: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    try {
+      await supabase.from('course_sessions').delete().eq('id', sessionId);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  const sessions = getLocal<CourseSession[]>(STORAGE_KEYS.SESSIONS, INITIAL_SESSIONS);
+  setLocal(STORAGE_KEYS.SESSIONS, sessions.filter(s => s.id !== sessionId));
+
+  const records = getLocal<AttendanceRecord[]>(STORAGE_KEYS.ATTENDANCE, INITIAL_ATTENDANCE);
+  setLocal(STORAGE_KEYS.ATTENDANCE, records.filter(r => r.session_id !== sessionId));
+}
+
 // -------------------------------------------------------------
 // Attendance API
 // -------------------------------------------------------------
@@ -188,7 +249,7 @@ export async function fetchAttendance(): Promise<AttendanceRecord[]> {
         .select('*')
         .order('timestamp', { ascending: false });
       
-      if (!error && data && data.length > 0) {
+      if (!error && data) {
         return data as AttendanceRecord[];
       }
     } catch (e) {
@@ -217,7 +278,7 @@ export async function recordAttendance(record: {
   const time = record.checkInTime || getCurrentTimeString();
 
   const attendanceItem: AttendanceRecord = {
-    id: existingIdx >= 0 ? records[existingIdx].id : `att-${Date.now()}`,
+    id: existingIdx >= 0 ? records[existingIdx].id : generateUUID(),
     session_id: record.sessionId,
     student_id: record.studentId,
     status: record.status,
@@ -231,7 +292,16 @@ export async function recordAttendance(record: {
 
   if (supabase) {
     try {
-      await supabase.from('attendance_records').upsert([attendanceItem]);
+      const { data, error } = await supabase
+        .from('attendance_records')
+        .upsert([attendanceItem], { onConflict: 'session_id,student_id' })
+        .select()
+        .single();
+      if (error) {
+        console.warn('Supabase attendance upsert error:', error.message);
+      } else if (data) {
+        Object.assign(attendanceItem, data);
+      }
     } catch (e) {
       console.warn('Supabase upsert failed for attendance:', e);
     }
@@ -275,7 +345,10 @@ export async function deleteAttendanceRecord(id: string): Promise<void> {
   const supabase = getSupabaseClient();
   if (supabase) {
     try {
-      await supabase.from('attendance_records').delete().eq('id', id);
+      const { error } = await supabase.from('attendance_records').delete().eq('id', id);
+      if (error) {
+        console.warn('Supabase delete attendance error:', error.message);
+      }
     } catch (e) {
       console.error(e);
     }

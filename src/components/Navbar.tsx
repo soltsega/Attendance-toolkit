@@ -9,9 +9,11 @@ import {
   Layers, 
   BookOpen,
   Church,
-  UserPlus
+  UserPlus,
+  Plus
 } from 'lucide-react';
 import { CourseSession } from '../types';
+import { CHURCH_NAME, SUNDAY_SCHOOL_FULL_NAME, SUNDAY_SCHOOL_SHORT_NAME } from '../lib/constants';
 
 export type NavTab = 
   | 'dashboard' 
@@ -31,6 +33,7 @@ interface NavbarProps {
   setActiveSessionId: (id: string) => void;
   isSupabaseConnected: boolean;
   onOpenSupabaseModal: () => void;
+  onOpenAddCourse: () => void;
   todayCount: number;
 }
 
@@ -42,6 +45,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   setActiveSessionId,
   isSupabaseConnected,
   onOpenSupabaseModal,
+  onOpenAddCourse,
   todayCount
 }) => {
   return (
@@ -50,9 +54,9 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="bg-[#410C13] px-4 py-1.5 text-xs text-amber-200/90 flex flex-wrap justify-between items-center border-b border-white/10">
         <div className="flex items-center gap-2">
           <Church className="w-3.5 h-3.5 text-[#E8C56A]" />
-          <span className="font-medium">የሰንበት ትምህርት ቤት የተማሪዎች መገኘትና ምዝገባ ስርዓት</span>
-          <span className="hidden md:inline text-white/40">|</span>
-          <span className="hidden md:inline italic text-amber-100/70">
+          <span className="font-medium">{SUNDAY_SCHOOL_FULL_NAME}</span>
+          <span className="hidden lg:inline text-white/40">|</span>
+          <span className="hidden lg:inline italic text-amber-100/70">
             «ልጅን በሚሄድበት መንገድ ምራው፥ በሸመገለም ጊዜ ከእርሱ ፈቀቅ አይልም።» (ምሳሌ 22:6)
           </span>
         </div>
@@ -76,38 +80,52 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="max-w-7xl mx-auto px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         {/* Logo and Title */}
         <div className="flex items-center gap-3 cursor-pointer" onClick={() => setCurrentTab('dashboard')}>
-          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#E8C56A] to-[#B48316] flex items-center justify-center shadow-md border-2 border-white/20 text-[#58111A]">
-            <span className="text-2xl font-bold">✝</span>
-          </div>
+          <img
+            src="/logo.png"
+            alt={SUNDAY_SCHOOL_SHORT_NAME}
+            className="w-12 h-12 rounded-full object-cover shadow-md border-2 border-[#E8C56A] bg-white shrink-0"
+          />
           <div>
-            <h1 className="text-lg md:text-xl font-bold tracking-tight text-white flex items-center gap-2">
-              የሰንበት ት/ቤት መገኘት
-              <span className="text-xs bg-[#C59B27] text-[#58111A] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                አማርኛ
+            <h1 className="text-base md:text-lg font-bold tracking-tight text-white flex items-center gap-2">
+              {SUNDAY_SCHOOL_SHORT_NAME}
+              <span className="text-[11px] bg-[#C59B27] text-[#58111A] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">
+                አቴንዳንስ
               </span>
             </h1>
-            <p className="text-xs text-amber-200/80">የተማሪዎች የ QR መታወቂያ እና የቀጥታ ስታቲስቲክስ</p>
+            <p className="text-xs text-amber-200/80">{CHURCH_NAME}</p>
           </div>
         </div>
 
-        {/* Active Session Dropdown Selector */}
+        {/* Active Course Selector + Quick Add Course */}
         <div className="flex items-center gap-2 bg-[#410C13] p-1.5 rounded-xl border border-white/10 self-stretch md:self-auto">
           <BookOpen className="w-4 h-4 text-[#E8C56A] ml-2 shrink-0" />
-          <div className="flex flex-col text-left text-xs pr-1">
-            <span className="text-amber-200/70 text-[10px]">ወቅታዊ ክፍለ-ጊዜ:</span>
-            <select
-              value={activeSessionId}
-              onChange={(e) => setActiveSessionId(e.target.value)}
-              className="bg-transparent text-white font-semibold outline-none cursor-pointer text-xs md:text-sm max-w-[240px] truncate"
-            >
-              {sessions.map((s) => (
-                <option key={s.id} value={s.id} className="bg-[#58111A] text-white">
-                  {s.title} ({s.session_date})
-                </option>
-              ))}
-            </select>
+          <div className="flex flex-col text-left text-xs pr-1 flex-1 min-w-0">
+            <span className="text-amber-200/70 text-[10px]">ለአቴንዳንስ የተመረጠ ኮርስ:</span>
+            {sessions.length > 0 ? (
+              <select
+                value={activeSessionId}
+                onChange={(e) => setActiveSessionId(e.target.value)}
+                className="bg-transparent text-white font-semibold outline-none cursor-pointer text-xs md:text-sm max-w-[210px] truncate"
+              >
+                {sessions.map((s) => (
+                  <option key={s.id} value={s.id} className="bg-[#58111A] text-white">
+                    {s.title} ({s.session_date})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className="text-amber-300/90 font-semibold text-xs">ኮርስ አልተጨመረም</span>
+            )}
           </div>
-          <div className="bg-[#781A28] px-2.5 py-1 rounded-lg text-center border border-white/10">
+          <button
+            onClick={onOpenAddCourse}
+            className="px-2.5 py-1.5 bg-[#C59B27] hover:bg-[#E8C56A] text-[#58111A] font-extrabold rounded-lg text-[11px] flex items-center gap-1 transition-all shrink-0"
+            title="ለአቴንዳንስ የሚሰጥ አዲስ ኮርስ ጨምር"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>ኮርስ ጨምር</span>
+          </button>
+          <div className="bg-[#781A28] px-2.5 py-1 rounded-lg text-center border border-white/10 shrink-0">
             <span className="block text-[10px] text-amber-200">የዛሬ ተገኝተዋል</span>
             <span className="text-sm font-bold text-amber-300">{todayCount}</span>
           </div>
@@ -146,7 +164,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           active={currentTab === 'stats'}
           onClick={() => setCurrentTab('stats')}
           icon={<BarChart3 className="w-4 h-4" />}
-          label="የቀጥታ ስታቲስቲክስ"
+          label="ስታቲስቲክስ"
         />
         <TabButton
           active={currentTab === 'students'}
@@ -158,13 +176,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           active={currentTab === 'editor'}
           onClick={() => setCurrentTab('editor')}
           icon={<Calendar className="w-4 h-4" />}
-          label="የመገኘት ማስተካከያ"
+          label="የአቴንዳንስ ማስተካከያ"
         />
         <TabButton
           active={currentTab === 'sessions'}
           onClick={() => setCurrentTab('sessions')}
           icon={<BookOpen className="w-4 h-4" />}
-          label="ክፍለ-ጊዜዎች"
+          label="ኮርሶች / ትምህርቶች"
         />
       </div>
     </header>

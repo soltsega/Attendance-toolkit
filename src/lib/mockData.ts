@@ -1,5 +1,4 @@
 import { Student, CourseSession, AttendanceRecord } from '../types';
-import { getTodayDateString } from './ethiopianCalendar';
 
 export const GRADE_GROUPS = [
   'ሁሉንም',
@@ -150,131 +149,10 @@ export const INITIAL_STUDENTS: Student[] = [
   }
 ];
 
-const today = getTodayDateString();
+// Courses / sessions start empty so the admin adds the actual courses given for attendance
+export const INITIAL_SESSIONS: CourseSession[] = [];
 
-export const INITIAL_SESSIONS: CourseSession[] = [
-  {
-    id: 'sess-today',
-    title: 'የነገረ መለኮት መግቢያ እና ክርስቲያናዊ ስነ-ምግባር',
-    course_code: 'THEO-101',
-    session_date: today,
-    ethiopian_date: 'ኅዳር 08 ቀን 2017',
-    start_time: '09:00',
-    end_time: '11:30',
-    instructor: 'ቀሲስ ዮሐንስ ወልደ ኪዳን',
-    grade_group: 'ሁሉንም',
-    status: 'active',
-    notes: 'የዛሬው መደበኛ የሰንበት ት/ቤት ጉባኤ'
-  },
-  {
-    id: 'sess-prev-1',
-    title: 'የመጽሐፍ ቅዱስ ጥናት - ኦሪት ዘፍጥረት',
-    course_code: 'BIB-201',
-    session_date: '2026-11-09',
-    ethiopian_date: 'ኅዳር 01 ቀን 2017',
-    start_time: '09:00',
-    end_time: '11:00',
-    instructor: 'መምህር ዳዊት ሰለሞን',
-    grade_group: 'ሁሉንም',
-    status: 'completed',
-    notes: 'የቀደመው ሳምንት ትምህርት'
-  },
-  {
-    id: 'sess-prev-2',
-    title: 'የዜማ እና የቅዳሴ መዋቅር ትምህርት',
-    course_code: 'ZEM-102',
-    session_date: '2026-11-02',
-    ethiopian_date: 'ጥቅምት 24 ቀን 2017',
-    start_time: '08:30',
-    end_time: '11:00',
-    instructor: 'ሊቀ መዘምራን ቴዎድሮስ',
-    grade_group: 'ሁሉንም',
-    status: 'completed',
-    notes: 'የዜማ ልምምድ እና ጾመ ድጓ'
-  },
-  {
-    id: 'sess-prev-3',
-    title: 'የቤተክርስቲያን ታሪክ እና የቅዱሳን አበው ሕይወት',
-    course_code: 'HIST-301',
-    session_date: '2026-10-26',
-    ethiopian_date: 'ጥቅምት 17 ቀን 2017',
-    start_time: '09:00',
-    end_time: '11:30',
-    instructor: 'መምህር ተስፋዬ ብርሃኑ',
-    grade_group: 'ሁሉንም',
-    status: 'completed',
-    notes: 'የሐዋርያት ጉባኤ'
-  }
-];
-
-export const INITIAL_ATTENDANCE: AttendanceRecord[] = [
-  // Today's attendance
-  {
-    id: 'att-1',
-    session_id: 'sess-today',
-    student_id: 's-1',
-    status: 'present',
-    marked_via: 'qr_scan',
-    check_in_time: '08:55:12',
-    timestamp: new Date().toISOString(),
-    marked_by: 'አስተዳዳሪ'
-  },
-  {
-    id: 'att-2',
-    session_id: 'sess-today',
-    student_id: 's-2',
-    status: 'present',
-    marked_via: 'qr_scan',
-    check_in_time: '09:04:45',
-    timestamp: new Date().toISOString(),
-    marked_by: 'አስተዳዳሪ'
-  },
-  {
-    id: 'att-3',
-    session_id: 'sess-today',
-    student_id: 's-3',
-    status: 'late',
-    marked_via: 'manual',
-    check_in_time: '09:42:10',
-    timestamp: new Date().toISOString(),
-    notes: 'ካርድ ረስቶ በእጅ ተመዝግቧል',
-    marked_by: 'አስተዳዳሪ'
-  },
-  {
-    id: 'att-4',
-    session_id: 'sess-today',
-    student_id: 's-4',
-    status: 'permission',
-    marked_via: 'manual',
-    check_in_time: '09:10:00',
-    timestamp: new Date().toISOString(),
-    notes: 'የሕመም ፈቃድ በወላጅ ጥያቄ',
-    marked_by: 'አስተዳዳሪ'
-  },
-  // Past session 1
-  { id: 'att-p1-1', session_id: 'sess-prev-1', student_id: 's-1', status: 'present', marked_via: 'qr_scan', check_in_time: '08:52:00', timestamp: '2026-11-09T08:52:00Z' },
-  { id: 'att-p1-2', session_id: 'sess-prev-1', student_id: 's-2', status: 'present', marked_via: 'qr_scan', check_in_time: '08:58:00', timestamp: '2026-11-09T08:58:00Z' },
-  { id: 'att-p1-3', session_id: 'sess-prev-1', student_id: 's-3', status: 'present', marked_via: 'qr_scan', check_in_time: '09:01:00', timestamp: '2026-11-09T09:01:00Z' },
-  { id: 'att-p1-4', session_id: 'sess-prev-1', student_id: 's-4', status: 'present', marked_via: 'qr_scan', check_in_time: '08:45:00', timestamp: '2026-11-09T08:45:00Z' },
-  { id: 'att-p1-5', session_id: 'sess-prev-1', student_id: 's-5', status: 'absent', marked_via: 'manual', check_in_time: '-', timestamp: '2026-11-09T11:30:00Z' },
-  { id: 'att-p1-6', session_id: 'sess-prev-1', student_id: 's-6', status: 'present', marked_via: 'qr_scan', check_in_time: '08:55:00', timestamp: '2026-11-09T08:55:00Z' },
-  { id: 'att-p1-7', session_id: 'sess-prev-1', student_id: 's-7', status: 'present', marked_via: 'qr_scan', check_in_time: '09:12:00', timestamp: '2026-11-09T09:12:00Z' },
-  { id: 'att-p1-8', session_id: 'sess-prev-1', student_id: 's-8', status: 'late', marked_via: 'manual', check_in_time: '09:35:00', timestamp: '2026-11-09T09:35:00Z' },
-  { id: 'att-p1-9', session_id: 'sess-prev-1', student_id: 's-9', status: 'present', marked_via: 'qr_scan', check_in_time: '08:50:00', timestamp: '2026-11-09T08:50:00Z' },
-  { id: 'att-p1-10', session_id: 'sess-prev-1', student_id: 's-10', status: 'present', marked_via: 'qr_scan', check_in_time: '08:59:00', timestamp: '2026-11-09T08:59:00Z' },
-
-  // Past session 2
-  { id: 'att-p2-1', session_id: 'sess-prev-2', student_id: 's-1', status: 'present', marked_via: 'qr_scan', check_in_time: '08:25:00', timestamp: '2026-11-02T08:25:00Z' },
-  { id: 'att-p2-2', session_id: 'sess-prev-2', student_id: 's-2', status: 'present', marked_via: 'qr_scan', check_in_time: '08:29:00', timestamp: '2026-11-02T08:29:00Z' },
-  { id: 'att-p2-3', session_id: 'sess-prev-2', student_id: 's-3', status: 'late', marked_via: 'manual', check_in_time: '09:05:00', timestamp: '2026-11-02T09:05:00Z' },
-  { id: 'att-p2-4', session_id: 'sess-prev-2', student_id: 's-4', status: 'absent', marked_via: 'manual', check_in_time: '-', timestamp: '2026-11-02T11:00:00Z' },
-  { id: 'att-p2-5', session_id: 'sess-prev-2', student_id: 's-5', status: 'present', marked_via: 'qr_scan', check_in_time: '08:20:00', timestamp: '2026-11-02T08:20:00Z' },
-  { id: 'att-p2-6', session_id: 'sess-prev-2', student_id: 's-6', status: 'present', marked_via: 'qr_scan', check_in_time: '08:28:00', timestamp: '2026-11-02T08:28:00Z' },
-  { id: 'att-p2-7', session_id: 'sess-prev-2', student_id: 's-7', status: 'present', marked_via: 'qr_scan', check_in_time: '08:22:00', timestamp: '2026-11-02T08:22:00Z' },
-  { id: 'att-p2-8', session_id: 'sess-prev-2', student_id: 's-8', status: 'present', marked_via: 'qr_scan', check_in_time: '08:30:00', timestamp: '2026-11-02T08:30:00Z' },
-  { id: 'att-p2-9', session_id: 'sess-prev-2', student_id: 's-9', status: 'permission', marked_via: 'manual', check_in_time: '-', timestamp: '2026-11-02T08:30:00Z' },
-  { id: 'att-p2-10', session_id: 'sess-prev-2', student_id: 's-10', status: 'present', marked_via: 'qr_scan', check_in_time: '08:27:00', timestamp: '2026-11-02T08:27:00Z' }
-];
+export const INITIAL_ATTENDANCE: AttendanceRecord[] = [];
 
 export const STATUS_TRANSLATIONS: Record<string, { label: string; color: string; bg: string; border: string }> = {
   present: {

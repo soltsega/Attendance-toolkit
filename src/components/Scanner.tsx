@@ -11,19 +11,27 @@ import {
   Sparkles,
   ArrowRight,
   ShieldCheck,
-  Search
+  Search,
+  BookOpen,
+  Plus,
+  Trash2
 } from 'lucide-react';
 import { Html5Qrcode } from 'html5-qrcode';
 import { Student, AttendanceRecord, CourseSession, AttendanceStatus } from '../types';
 import { playSuccessChime, playWarningBeep } from '../lib/sound';
 import { getCurrentTimeString, formatAmharicTime } from '../lib/ethiopianCalendar';
+import { CourseFormFields } from './CourseQuickAdd';
+import { ConfirmRemoveAttendanceModal } from './ConfirmRemoveAttendanceModal';
 
 interface ScannerProps {
   activeSession: CourseSession | undefined;
   students: Student[];
   attendanceRecords: AttendanceRecord[];
   onRecordAttendance: (studentId: string, status: AttendanceStatus, notes?: string) => Promise<void>;
+  onDeleteRecord: (id: string) => Promise<void>;
   onNavigateToManual: () => void;
+  onSaveSession: (session: Partial<CourseSession>) => Promise<void>;
+  onOpenAddCourse: () => void;
 }
 
 export const Scanner: React.FC<ScannerProps> = ({
@@ -31,7 +39,10 @@ export const Scanner: React.FC<ScannerProps> = ({
   students,
   attendanceRecords,
   onRecordAttendance,
-  onNavigateToManual
+  onDeleteRecord,
+  onNavigateToManual,
+  onSaveSession,
+  onOpenAddCourse
 }) => {
   const [isScanning, setIsScanning] = useState<boolean>(false);
   const [scannerError, setScannerError] = useState<string | null>(null);
@@ -43,6 +54,10 @@ export const Scanner: React.FC<ScannerProps> = ({
   const [manualCodeInput, setManualCodeInput] = useState<string>('');
   const [availableCameras, setAvailableCameras] = useState<{ id: string; label: string }[]>([]);
   const [selectedCameraId, setSelectedCameraId] = useState<string>('');
+  const [pendingDelete, setPendingDelete] = useState<{
+    student: Student;
+    record: AttendanceRecord;
+  } | null>(null);
 
   const html5QrCodeRef = useRef<Html5Qrcode | null>(null);
   const isProcessingRef = useRef<boolean>(false);
@@ -123,7 +138,7 @@ export const Scanner: React.FC<ScannerProps> = ({
 
   const processQrCode = async (decodedText: string) => {
     if (!activeSession) {
-      alert('እባክዎ መጀመሪያ ክፍለ-ጊዜ ይምረጡ!');
+      alert('እባክዎ መጀመሪያ የሚሰጠውን ኮርስ (ትምህርት) ያስገቡ!');
       return;
     }
 
@@ -200,19 +215,30 @@ export const Scanner: React.FC<ScannerProps> = ({
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-emerald-500 animate-ping"></span>
             <span className="text-xs font-bold uppercase tracking-wider text-[#781A28]">
-              የቀጥታ የ QR መገኘት መቆጣጠሪያ
+              የቀጥታ የ QR አቴንዳንስ መቆጣጠሪያ
             </span>
           </div>
           <h2 className="text-xl md:text-2xl font-bold text-gray-900 mt-1">
-            {activeSession ? activeSession.title : 'ክፍለ-ጊዜ አልተመረጠም'}
+            {activeSession ? activeSession.title : 'ለአቴንዳንስ የሚሰጥ ኮርስ አልተመረጠም'}
           </h2>
-          <p className="text-sm text-gray-500 mt-0.5">
-            መምህር: <span className="font-semibold text-gray-700">{activeSession?.instructor || 'ያልተገለጸ'}</span> | 
-            ሰዓት: <span className="font-semibold text-gray-700">{activeSession?.start_time} - {activeSession?.end_time}</span>
-          </p>
+          {activeSession && (
+            <p className="text-sm text-gray-500 mt-0.5">
+              መምህር: <span className="font-semibold text-gray-700">{activeSession.instructor}</span> | 
+              ክፍል: <span className="font-semibold text-[#781A28]">{activeSession.grade_group}</span> | 
+              ሰዓት: <span className="font-semibold text-gray-700">{activeSession.start_time} - {activeSession.end_time}</span>
+            </p>
+          )}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            onClick={onOpenAddCourse}
+            className="px-3.5 py-2.5 bg-amber-50 text-[#781A28] border border-amber-300 hover:bg-amber-100 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all"
+          >
+            <Plus className="w-4 h-4" />
+            <span>አዲስ ኮርስ ጨምር</span>
+          </button>
+
           {/* Sound Toggle */}
           <button
             onClick={() => setSoundEnabled(!soundEnabled)}
@@ -237,6 +263,26 @@ export const Scanner: React.FC<ScannerProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Inline Course Setup Card when no course is added yet */}
+      {!activeSession && (
+        <div className="bg-white rounded-2xl p-5 md:p-6 shadow-sm border-2 border-[#C59B27]/40">
+          <div className="flex items-center gap-2.5 mb-4 pb-3 border-b border-gray-100">
+            <div className="p-2.5 bg-[#58111A] text-[#E8C56A] rounded-xl">
+              <BookOpen className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-bold text-base text-gray-900">
+                መጀመሪያ አቴንዳንስ የሚወሰድበትን ኮርስ (ትምህርት) ያስገቡ
+              </h3>
+              <p className="text-xs text-gray-500">
+                QR ኮድ ስካን ከማድረግዎ በፊት የሚሰጠውን ኮርስ፣ መምህር እና የክፍል ደረጃ ይሙሉ
+              </p>
+            </div>
+          </div>
+          <CourseFormFields onSubmit={onSaveSession} compact />
+        </div>
+      )}
 
       {/* Main Grid: Scanner Left, Verification Result Right */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -362,7 +408,7 @@ export const Scanner: React.FC<ScannerProps> = ({
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
                     <div>
                       <p className="font-bold">በተሳካ ሁኔታ ተመዝግቧል!</p>
-                      <p className="text-[11px] text-emerald-700">የተማሪው መገኘት በቀጥታ በሲስተሙ ተረጋግጧል።</p>
+                      <p className="text-[11px] text-emerald-700">የተማሪው አቴንዳንስ በቀጥታ በሲስተሙ ተረጋግጧል።</p>
                     </div>
                   </div>
                 )}
@@ -396,7 +442,7 @@ export const Scanner: React.FC<ScannerProps> = ({
 
                   <div className="mt-4 pt-3 border-t border-amber-900/10 grid grid-cols-2 gap-2 text-xs">
                     <div className="bg-white p-2 rounded-lg border border-gray-200">
-                      <span className="text-gray-400 block text-[10px]">የመገኘት ሁኔታ</span>
+                      <span className="text-gray-400 block text-[10px]">የአቴንዳንስ ሁኔታ</span>
                       <span className="font-bold text-[#781A28]">
                         {lastScanStatus === 'present' ? 'ተገኝቷል (በሰዓቱ)' : lastScanStatus === 'late' ? 'አርፍዷል' : 'ፈቃድ'}
                       </span>
@@ -464,6 +510,7 @@ export const Scanner: React.FC<ScannerProps> = ({
                   <th className="p-3">ሰዓት</th>
                   <th className="p-3">ሁኔታ</th>
                   <th className="p-3">አመዘጋገብ</th>
+                  <th className="p-3 text-right">አስወግድ</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -511,6 +558,15 @@ export const Scanner: React.FC<ScannerProps> = ({
                           </span>
                         )}
                       </td>
+                      <td className="p-3 text-right">
+                        <button
+                          onClick={() => setPendingDelete({ student, record: rec })}
+                          className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors"
+                          title="ከአቴንዳንስ ዝርዝር አስወግድ"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
                     </tr>
                   );
                 })}
@@ -519,6 +575,21 @@ export const Scanner: React.FC<ScannerProps> = ({
           </div>
         )}
       </div>
+
+      {/* Warning Modal before removing a student's attendance record */}
+      <ConfirmRemoveAttendanceModal
+        isOpen={Boolean(pendingDelete)}
+        student={pendingDelete?.student || null}
+        record={pendingDelete?.record || null}
+        session={activeSession}
+        onConfirm={async (recordId) => {
+          await onDeleteRecord(recordId);
+          if (pendingDelete && lastScannedStudent?.id === pendingDelete.student.id) {
+            setLastScannedStudent(null);
+          }
+        }}
+        onClose={() => setPendingDelete(null)}
+      />
     </div>
   );
 };

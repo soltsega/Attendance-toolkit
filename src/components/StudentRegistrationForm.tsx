@@ -15,6 +15,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Student } from '../types';
 import { GRADE_GROUPS } from '../lib/mockData';
 import { playSuccessChime } from '../lib/sound';
+import { CHURCH_NAME, SUNDAY_SCHOOL_FULL_NAME, SUNDAY_SCHOOL_SHORT_NAME } from '../lib/constants';
 
 interface StudentRegistrationFormProps {
   onRegisterStudent: (student: Partial<Student>) => Promise<Student>;
@@ -117,7 +118,7 @@ export const StudentRegistrationForm: React.FC<StudentRegistrationFormProps> = (
               <Church className="w-4 h-4" />
             </span>
             <span className="text-xs font-bold uppercase tracking-wider text-[#781A28]">
-              የሰንበት ትምህርት ቤት የአዲስ ተማሪዎች ምዝገባ
+              {SUNDAY_SCHOOL_FULL_NAME} • የአዲስ ተማሪዎች ምዝገባ
             </span>
           </div>
           <h2 className="text-xl md:text-2xl font-extrabold text-gray-900 mt-1">
@@ -154,11 +155,13 @@ export const StudentRegistrationForm: React.FC<StudentRegistrationFormProps> = (
         /* The Registration Form */
         <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-amber-900/10 max-w-2xl mx-auto">
           <div className="text-center mb-6 pb-4 border-b border-gray-100">
-            <div className="w-14 h-14 bg-gradient-to-br from-[#E8C56A] to-[#B48316] text-[#58111A] rounded-2xl flex items-center justify-center mx-auto mb-2 shadow-md">
-              <span className="text-2xl font-bold">✝</span>
-            </div>
+            <img
+              src="/logo.png"
+              alt={SUNDAY_SCHOOL_SHORT_NAME}
+              className="w-16 h-16 rounded-full object-cover mx-auto mb-2 shadow-md border-2 border-[#C59B27] bg-white"
+            />
             <h3 className="font-extrabold text-lg text-gray-900">
-              የሰንበት ትምህርት ቤት አባልነት ምዝገባ
+              የ{SUNDAY_SCHOOL_SHORT_NAME} አባልነት ምዝገባ
             </h3>
             <p className="text-xs text-gray-500 mt-1">
               እባክዎ ትክክለኛ መረጃዎችን በጥንቃቄ ይሙሉ
@@ -300,7 +303,7 @@ export const StudentRegistrationForm: React.FC<StudentRegistrationFormProps> = (
               እንኳን ደስ አለዎት! ምዝገባዎ በተሳካ ሁኔታ ተጠናቋል።
             </h3>
             <p className="text-xs text-gray-600 mt-1 max-w-md mx-auto">
-              የሰንበት ትምህርት ቤት ልዩ የ QR መታወቂያ ካርድዎ ተዘጋጅቷል። ይህንን ካርድ በማተም ወይም ስልክዎ ላይ በማስቀመጥ በየሳምንቱ ሲመጡ ያሳዩ።
+              የ{SUNDAY_SCHOOL_SHORT_NAME} ልዩ የ QR መታወቂያ ካርድዎ ተዘጋጅቷል። ይህንን ካርድ በማተም ወይም ስልክዎ ላይ በማስቀመጥ በየሳምንቱ ሲመጡ ያሳዩ።
             </p>
           </div>
 
@@ -318,12 +321,17 @@ export const StudentRegistrationForm: React.FC<StudentRegistrationFormProps> = (
               {/* Card Header */}
               <div className="border-b-2 border-[#C59B27] pb-2 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-[#58111A] text-[#E8C56A] flex items-center justify-center font-bold text-sm shadow-sm">
-                    ✝
-                  </div>
+                  <img
+                    src="/logo.png"
+                    alt={SUNDAY_SCHOOL_SHORT_NAME}
+                    className="w-9 h-9 rounded-full object-cover shadow-sm border border-[#C59B27] bg-white shrink-0"
+                  />
                   <div>
-                    <h4 className="font-extrabold text-[12px] text-[#58111A] leading-tight">
-                      የሰንበት ትምህርት ቤት
+                    <p className="text-[8px] font-bold text-[#781A28] leading-tight">
+                      {CHURCH_NAME}
+                    </p>
+                    <h4 className="font-extrabold text-[11px] text-[#58111A] leading-tight">
+                      {SUNDAY_SCHOOL_SHORT_NAME}
                     </h4>
                     <p className="text-[9px] text-gray-500 font-medium">የተማሪ መታወቂያ ካርድ</p>
                   </div>
@@ -411,11 +419,15 @@ export const StudentRegistrationForm: React.FC<StudentRegistrationFormProps> = (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden text-center border-4 border-[#58111A]">
             <div className="bg-[#58111A] text-white p-5 border-b-2 border-[#C59B27]">
-              <span className="text-2xl font-bold">✝</span>
+              <img
+                src="/logo.png"
+                alt={SUNDAY_SCHOOL_SHORT_NAME}
+                className="w-14 h-14 rounded-full object-cover mx-auto mb-1 shadow border-2 border-[#E8C56A] bg-white"
+              />
               <h3 className="font-extrabold text-base md:text-lg mt-1">
-                የሰንበት ትምህርት ቤት የተማሪዎች መመዝገቢያ ፖስተር
+                {SUNDAY_SCHOOL_SHORT_NAME} - የተማሪዎች መመዝገቢያ ፖስተር
               </h3>
-              <p className="text-xs text-amber-200">በስልክ ስካን በማድረግ በቀጥታ ይመዝገቡ</p>
+              <p className="text-xs text-amber-200">{CHURCH_NAME} • በስልክ ስካን በማድረግ በቀጥታ ይመዝገቡ</p>
             </div>
 
             <div className="p-6 flex flex-col items-center space-y-4">
@@ -433,7 +445,7 @@ export const StudentRegistrationForm: React.FC<StudentRegistrationFormProps> = (
                   አዲስ ተማሪ ነዎት?
                 </p>
                 <p className="text-xs text-gray-500 max-w-xs">
-                  ይህንን QR ኮድ በስልክዎ ካሜራ ስካን በማድረግ ራስዎን ይመዝግቡና የሰንበት ት/ቤት መታወቂያዎን ይውሰዱ!
+                  ይህንን QR ኮድ በስልክዎ ካሜራ ስካን በማድረግ ራስዎን ይመዝግቡና የ{SUNDAY_SCHOOL_SHORT_NAME} መታወቂያዎን ይውሰዱ!
                 </p>
               </div>
 

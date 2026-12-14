@@ -9,6 +9,8 @@ import { DescriptiveStats } from './components/DescriptiveStats';
 import { SessionsManager } from './components/SessionsManager';
 import { SupabaseSetupModal } from './components/SupabaseSetupModal';
 import { StudentRegistrationForm } from './components/StudentRegistrationForm';
+import { QuickAddCourseModal } from './components/CourseQuickAdd';
+import { SUNDAY_SCHOOL_FULL_NAME } from './lib/constants';
 
 import { 
   fetchStudents, 
@@ -17,6 +19,7 @@ import {
   saveStudent, 
   deleteStudent, 
   saveSession, 
+  deleteSession,
   recordAttendance, 
   updateAttendanceRecord, 
   deleteAttendanceRecord,
@@ -32,6 +35,7 @@ export function App() {
   const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string>('');
   const [isSupabaseModalOpen, setIsSupabaseModalOpen] = useState<boolean>(false);
+  const [isAddCourseModalOpen, setIsAddCourseModalOpen] = useState<boolean>(false);
   const [isSupabaseConnected, setIsSupabaseConnected] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -129,6 +133,19 @@ export function App() {
     setActiveSessionId(saved.id);
   };
 
+  // Handler: Delete Course Session
+  const handleDeleteSession = async (sessionId: string) => {
+    await deleteSession(sessionId);
+    setSessions((prev) => {
+      const remaining = prev.filter((s) => s.id !== sessionId);
+      if (activeSessionId === sessionId) {
+        setActiveSessionId(remaining[0]?.id || '');
+      }
+      return remaining;
+    });
+    setAttendanceRecords((prev) => prev.filter((r) => r.session_id !== sessionId));
+  };
+
   // Handler: Update Attendance record
   const handleUpdateRecord = async (record: AttendanceRecord) => {
     await updateAttendanceRecord(record);
@@ -177,6 +194,7 @@ export function App() {
         setActiveSessionId={setActiveSessionId}
         isSupabaseConnected={isSupabaseConnected}
         onOpenSupabaseModal={() => setIsSupabaseModalOpen(true)}
+        onOpenAddCourse={() => setIsAddCourseModalOpen(true)}
         todayCount={todayCount}
       />
 
@@ -195,6 +213,8 @@ export function App() {
                 students={students}
                 attendanceRecords={attendanceRecords}
                 onNavigate={setCurrentTab}
+                onSaveSession={handleSaveSession}
+                onOpenAddCourse={() => setIsAddCourseModalOpen(true)}
               />
             )}
 
@@ -204,7 +224,10 @@ export function App() {
                 students={students}
                 attendanceRecords={attendanceRecords}
                 onRecordAttendance={handleRecordAttendance}
+                onDeleteRecord={handleDeleteRecord}
                 onNavigateToManual={() => setCurrentTab('manual')}
+                onSaveSession={handleSaveSession}
+                onOpenAddCourse={() => setIsAddCourseModalOpen(true)}
               />
             )}
 
@@ -214,6 +237,9 @@ export function App() {
                 students={students}
                 attendanceRecords={attendanceRecords}
                 onRecordAttendance={handleRecordAttendance}
+                onDeleteRecord={handleDeleteRecord}
+                onSaveSession={handleSaveSession}
+                onOpenAddCourse={() => setIsAddCourseModalOpen(true)}
               />
             )}
 
@@ -241,6 +267,7 @@ export function App() {
                 onUpdateRecord={handleUpdateRecord}
                 onCreateRecord={handleCreateRecord}
                 onDeleteRecord={handleDeleteRecord}
+                onOpenAddCourse={() => setIsAddCourseModalOpen(true)}
               />
             )}
 
@@ -258,6 +285,7 @@ export function App() {
                 activeSessionId={activeSessionId}
                 setActiveSessionId={setActiveSessionId}
                 onSaveSession={handleSaveSession}
+                onDeleteSession={handleDeleteSession}
               />
             )}
           </>
@@ -269,17 +297,24 @@ export function App() {
         <div className="max-w-4xl mx-auto space-y-2 text-xs">
           <div className="flex items-center justify-center gap-2 text-white font-bold text-sm">
             <span>✝</span>
-            <span>የሰንበት ትምህርት ቤት የተማሪዎች መገኘትና ምዝገባ ስርዓት</span>
+            <span>{SUNDAY_SCHOOL_FULL_NAME}</span>
             <span>✝</span>
           </div>
           <p className="text-amber-100/70">
             «ለእግዚአብሔር ምስጋና ይሁን፤ በክርስቶስ ሁልጊዜ ድል በመንሣቱ ለሚያዞረን በእኛም በየስፍራው ሁሉ የእውቀቱን ሽታ ለሚገልጥ።» (2ኛ ቆሮንቶስ 2:14)
           </p>
           <p className="text-[11px] text-white/50 pt-2 border-t border-white/10">
-            አማርኛ የሰንበት ት/ቤት መገኘት መቆጣጠሪያ | የተሰራው ለሰንበት ት/ቤቶች መንፈሳዊ አገልግሎት ነው
+            የተማሪዎች አቴንዳንስ እና የ QR መታወቂያ መቆጣጠሪያ | የተሰራው ለሰንበት ት/ቤቱ መንፈሳዊ አገልግሎት ነው
           </p>
         </div>
       </footer>
+
+      {/* Quick Add Course Modal */}
+      <QuickAddCourseModal
+        isOpen={isAddCourseModalOpen}
+        onClose={() => setIsAddCourseModalOpen(false)}
+        onSaveCourse={handleSaveSession}
+      />
 
       {/* Supabase Setup Modal */}
       <SupabaseSetupModal

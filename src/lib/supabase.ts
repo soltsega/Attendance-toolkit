@@ -62,7 +62,12 @@ export async function testSupabaseConnection(url: string, key: string): Promise<
     const testClient = createClient(url, key);
     const { error } = await testClient.from('students').select('id').limit(1);
     if (error) {
-      if (error.code === 'PGRST116' || error.message.includes('relation "students" does not exist')) {
+      if (
+        error.code === 'PGRST116' ||
+        error.code === 'PGRST205' ||
+        error.message.includes('relation "students" does not exist') ||
+        error.message.includes("Could not find the table 'public.students'")
+      ) {
         return {
           success: false,
           message: 'ከተገናኘ ግን የ "students" ሰንጠረዥ (table) አልተፈጠረም። እባክዎ የቀረበውን የ SQL Schema በ Supabase SQL Editor ውስጥ ያስገቡ።'

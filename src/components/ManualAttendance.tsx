@@ -8,30 +8,45 @@ import {
   XCircle, 
   Phone, 
   AlertCircle,
-  HelpCircle
+  HelpCircle,
+  BookOpen,
+  Plus,
+  Trash2
 } from 'lucide-react';
 import { Student, AttendanceRecord, CourseSession, AttendanceStatus } from '../types';
 import { GRADE_GROUPS, STATUS_TRANSLATIONS } from '../lib/mockData';
 import { playSuccessChime } from '../lib/sound';
+import { CourseFormFields } from './CourseQuickAdd';
+import { ConfirmRemoveAttendanceModal } from './ConfirmRemoveAttendanceModal';
 
 interface ManualAttendanceProps {
   activeSession: CourseSession | undefined;
   students: Student[];
   attendanceRecords: AttendanceRecord[];
   onRecordAttendance: (studentId: string, status: AttendanceStatus, notes?: string) => Promise<void>;
+  onDeleteRecord: (id: string) => Promise<void>;
+  onSaveSession: (session: Partial<CourseSession>) => Promise<void>;
+  onOpenAddCourse: () => void;
 }
 
 export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
   activeSession,
   students,
   attendanceRecords,
-  onRecordAttendance
+  onRecordAttendance,
+  onDeleteRecord,
+  onSaveSession,
+  onOpenAddCourse
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGrade, setSelectedGrade] = useState('ሁሉንም');
   const [filterStatus, setFilterStatus] = useState<'all' | 'unmarked' | 'marked'>('all');
   const [studentNotes, setStudentNotes] = useState<Record<string, string>>({});
   const [showNoteInputId, setShowNoteInputId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{
+    student: Student;
+    record: AttendanceRecord;
+  } | null>(null);
 
   const sessionAttendance = attendanceRecords.filter(
     (r) => r.session_id === activeSession?.id
@@ -68,6 +83,10 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
   });
 
   const handleMark = async (studentId: string, status: AttendanceStatus) => {
+    if (!activeSession) {
+      alert('እባክዎ መጀመሪያ የሚሰጠውን ኮርስ (ትምህርት) ያስገቡ!');
+      return;
+    }
     const note = studentNotes[studentId] || 'መታወቂያ ካርድ በመርሳት በእጅ የተመዘገበ';
     await onRecordAttendance(studentId, status, note);
     playSuccessChime();
@@ -94,12 +113,24 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
             ተማሪዎችን በስም ፈልገው ያጽድቁ
           </h2>
           <p className="text-xs text-gray-500 mt-0.5">
-            የ QR መታወቂያ ካርዳቸውን የረሱ ወይም ያልያዙ ተማሪዎችን በስም ወይም በስልክ ፈልገው መገኘታቸውን ያጽድቁ።
+            የ QR መታወቂያ ካርዳቸውን የረሱ ወይም ያልያዙ ተማሪዎችን በስም ወይም በስልክ ፈልገው አቴንዳንሳቸውን ያጽድቁ።
           </p>
+          {activeSession && (
+            <p className="text-xs text-[#781A28] font-bold mt-1">
+              ወቅታዊ ኮርስ: {activeSession.title} ({activeSession.grade_group})
+            </p>
+          )}
         </div>
 
-        {/* Quick Summary Pill */}
-        <div className="flex items-center gap-2 self-stretch md:self-auto">
+        {/* Quick Summary Pill + Add Course */}
+        <div className="flex items-center gap-2 self-stretch md:self-auto flex-wrap">
+          <button
+            onClick={onOpenAddCourse}
+            className="px-3 py-2 bg-amber-50 text-[#781A28] border border-amber-300 hover:bg-amber-100 rounded-xl text-xs font-bold flex items-center gap-1"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>ኮርስ ጨምር</span>
+          </button>
           <div className="flex-1 md:flex-initial bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-xl text-center">
             <span className="text-[11px] text-emerald-800 font-semibold block">የተመዘገቡ</span>
             <span className="text-lg font-bold text-emerald-700">{markedCount}</span>
@@ -110,6 +141,26 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Inline Add Course Card if no active course exists */}
+      {!activeSession && (
+        <div className="bg-white rounded-2xl p-5 md:p-6 shadow-sm border-2 border-[#C59B27]/40">
+          <div className="flex items-center gap-2.5 mb-4 pb-3 border-b border-gray-100">
+            <div className="p-2.5 bg-[#58111A] text-[#E8C56A] rounded-xl">
+              <BookOpen className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-bold text-base text-gray-900">
+                መጀመሪያ አቴንዳንስ የሚወሰድበትን ኮርስ (ትምህርት) ያስገቡ
+              </h3>
+              <p className="text-xs text-gray-500">
+                ተማሪዎችን በእጅ ከማጽደቅዎ በፊት የሚሰጠውን ኮርስ፣ መምህር እና የክፍል ደረጃ ይሙሉ
+              </p>
+            </div>
+          </div>
+          <CourseFormFields onSubmit={onSaveSession} compact />
+        </div>
+      )}
 
       {/* Search and Filters Bar */}
       <div className="bg-white rounded-2xl p-4 shadow-sm border border-amber-900/10 space-y-3">
@@ -343,6 +394,17 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
                       <XCircle className="w-3.5 h-3.5" />
                       <span>ቀርቷል</span>
                     </button>
+
+                    {/* Remove from Attendance List */}
+                    {attendance && (
+                      <button
+                        onClick={() => setPendingDelete({ student, record: attendance })}
+                        className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 border border-rose-200 rounded-xl transition-colors"
+                        title="ከአቴንዳንስ ዝርዝር አስወግድ"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -350,6 +412,16 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
           })
         )}
       </div>
+
+      {/* Warning Modal before removing a student's attendance record */}
+      <ConfirmRemoveAttendanceModal
+        isOpen={Boolean(pendingDelete)}
+        student={pendingDelete?.student || null}
+        record={pendingDelete?.record || null}
+        session={activeSession}
+        onConfirm={onDeleteRecord}
+        onClose={() => setPendingDelete(null)}
+      />
     </div>
   );
 };

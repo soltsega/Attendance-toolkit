@@ -12,24 +12,31 @@ import {
   ArrowRight, 
   BookOpen, 
   Church,
-  UserPlus
+  UserPlus,
+  Plus
 } from 'lucide-react';
 import { CourseSession, Student, AttendanceRecord } from '../types';
 import { NavTab } from './Navbar';
-import { formatAmharicDate, formatAmharicTime } from '../lib/ethiopianCalendar';
+import { formatAmharicDate } from '../lib/ethiopianCalendar';
+import { SUNDAY_SCHOOL_FULL_NAME } from '../lib/constants';
+import { CourseFormFields } from './CourseQuickAdd';
 
 interface DashboardProps {
   activeSession: CourseSession | undefined;
   students: Student[];
   attendanceRecords: AttendanceRecord[];
   onNavigate: (tab: NavTab) => void;
+  onSaveSession: (session: Partial<CourseSession>) => Promise<void>;
+  onOpenAddCourse: () => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
   activeSession,
   students,
   attendanceRecords,
-  onNavigate
+  onNavigate,
+  onSaveSession,
+  onOpenAddCourse
 }) => {
   const sessionAttendance = attendanceRecords.filter(
     (r) => r.session_id === activeSession?.id
@@ -55,17 +62,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
         <div className="relative z-10 max-w-2xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur border border-white/20 text-xs font-semibold text-[#E8C56A] mb-3">
-            <span>✝ ሰላም ለሁላችሁ ይሁን</span>
-            <span>•</span>
-            <span>{formatAmharicDate(new Date())}</span>
+            <span>✝ {SUNDAY_SCHOOL_FULL_NAME}</span>
+            <span className="hidden sm:inline">•</span>
+            <span className="hidden sm:inline">{formatAmharicDate(new Date())}</span>
           </div>
 
           <h2 className="text-2xl md:text-3xl font-extrabold text-white leading-tight">
-            የሰንበት ትምህርት ቤት የተማሪዎች መገኘትና ምዝገባ ማዕከል
+            የተማሪዎች አቴንዳንስና ምዝገባ ማዕከል
           </h2>
 
           <p className="mt-2 text-sm md:text-base text-amber-100/90 leading-relaxed">
-            በእያንዳንዱ ክፍለ-ጊዜ የተማሪዎችን መታወቂያ በ QR ኮድ በመቃኘት ወይም መታወቂያ ለረሱት በእጅ በማጽደቅ መገኘታቸውን በፍጥነት ይመዝግቡ።
+            በእያንዳንዱ ክፍለ-ጊዜ የሚሰጠውን ኮርስ በማስገባት የተማሪዎችን መታወቂያ በ QR ኮድ በመቃኘት ወይም መታወቂያ ለረሱት በእጅ በማጽደቅ አቴንዳንሳቸውን በፍጥነት ይመዝግቡ።
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -88,48 +95,75 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
       </div>
 
-      {/* Today's Active Session Banner */}
-      <div className="bg-white rounded-2xl p-5 shadow-sm border border-amber-900/10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div className="flex items-start gap-3">
-          <div className="p-3 bg-amber-50 text-[#781A28] rounded-2xl border border-amber-200 shrink-0">
-            <BookOpen className="w-6 h-6" />
+      {/* Today's Active Course / Add Course Prompt */}
+      {activeSession ? (
+        <div className="bg-white rounded-2xl p-5 shadow-sm border border-amber-900/10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div className="flex items-start gap-3">
+            <div className="p-3 bg-amber-50 text-[#781A28] rounded-2xl border border-amber-200 shrink-0">
+              <BookOpen className="w-6 h-6" />
+            </div>
+            <div>
+              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full uppercase">
+                ለአቴንዳንስ የተመረጠ ኮርስ
+              </span>
+              <h3 className="text-lg font-bold text-gray-900 mt-1">
+                {activeSession.title}
+              </h3>
+              <p className="text-xs text-gray-500 mt-0.5">
+                መምህር: <span className="font-semibold text-gray-700">{activeSession.instructor}</span> | 
+                ክፍል: <span className="font-semibold text-[#781A28]">{activeSession.grade_group}</span> | 
+                ቀን: <span className="font-semibold text-gray-700">{activeSession.session_date}</span> | 
+                ሰዓት: <span className="font-semibold text-gray-700">{activeSession.start_time} - {activeSession.end_time}</span>
+              </p>
+            </div>
           </div>
-          <div>
-            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full uppercase">
-              ወቅታዊ ክፍለ-ጊዜ
-            </span>
-            <h3 className="text-lg font-bold text-gray-900 mt-1">
-              {activeSession ? activeSession.title : 'ክፍለ-ጊዜ አልተመረጠም'}
-            </h3>
-            <p className="text-xs text-gray-500 mt-0.5">
-              መምህር: <span className="font-semibold text-gray-700">{activeSession?.instructor}</span> | 
-              ቀን: <span className="font-semibold text-gray-700">{activeSession?.session_date}</span> | 
-              ሰዓት: <span className="font-semibold text-gray-700">{activeSession?.start_time} - {activeSession?.end_time}</span>
-            </p>
-          </div>
-        </div>
 
-        <div className="flex items-center gap-2 w-full md:w-auto">
-          <button
-            onClick={() => onNavigate('editor')}
-            className="flex-1 md:flex-initial px-4 py-2 bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 rounded-xl text-xs font-semibold"
-          >
-            መዝገቡን አስተካክል
-          </button>
-          <button
-            onClick={() => onNavigate('scanner')}
-            className="flex-1 md:flex-initial px-4 py-2 bg-[#781A28] hover:bg-[#58111A] text-white rounded-xl text-xs font-bold shadow"
-          >
-            ስካን አድርግ
-          </button>
+          <div className="flex items-center gap-2 w-full md:w-auto flex-wrap">
+            <button
+              onClick={onOpenAddCourse}
+              className="px-3.5 py-2 bg-amber-50 hover:bg-amber-100 border border-amber-300 text-[#781A28] rounded-xl text-xs font-bold flex items-center gap-1"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>አዲስ ኮርስ ጨምር</span>
+            </button>
+            <button
+              onClick={() => onNavigate('editor')}
+              className="flex-1 md:flex-initial px-4 py-2 bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 rounded-xl text-xs font-semibold"
+            >
+              መዝገቡን አስተካክል
+            </button>
+            <button
+              onClick={() => onNavigate('scanner')}
+              className="flex-1 md:flex-initial px-4 py-2 bg-[#781A28] hover:bg-[#58111A] text-white rounded-xl text-xs font-bold shadow"
+            >
+              ስካን አድርግ
+            </button>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="bg-white rounded-2xl p-5 md:p-6 shadow-sm border-2 border-[#C59B27]/40">
+          <div className="flex items-center gap-2.5 mb-4 pb-3 border-b border-gray-100">
+            <div className="p-2.5 bg-[#58111A] text-[#E8C56A] rounded-xl">
+              <BookOpen className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-bold text-base text-gray-900">
+                አቴንዳንስ ለመውሰድ የሚሰጠውን ኮርስ (ትምህርት) ያስገቡ
+              </h3>
+              <p className="text-xs text-gray-500">
+                አቴንዳንስ ከመጀመርዎ በፊት የሚሰጠውን የትምህርት ስም፣ መምህር እና ሰዓት እዚህ ይመዝግቡ
+              </p>
+            </div>
+          </div>
+          <CourseFormFields onSubmit={onSaveSession} compact />
+        </div>
+      )}
 
       {/* Live Metrics Grid for Today */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {/* Attendance Rate */}
         <div className="bg-white p-5 rounded-2xl shadow-sm border border-amber-900/10">
-          <span className="text-xs font-bold text-gray-500">የዛሬው የመገኘት ምጣኔ</span>
+          <span className="text-xs font-bold text-gray-500">የዛሬው የአቴንዳንስ ምጣኔ</span>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-2xl md:text-3xl font-extrabold text-emerald-700">
               {attendanceRate}%

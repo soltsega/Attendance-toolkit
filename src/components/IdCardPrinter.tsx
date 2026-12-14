@@ -2,6 +2,7 @@ import React from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Printer, Download, Sparkles, Church } from 'lucide-react';
 import { Student } from '../types';
+import { CHURCH_NAME, SUNDAY_SCHOOL_SHORT_NAME } from '../lib/constants';
 
 interface IdCardPrinterProps {
   students: Student[];
@@ -31,7 +32,7 @@ export const IdCardPrinter: React.FC<IdCardPrinterProps> = ({
             </div>
             <div>
               <h3 className="font-bold text-lg md:text-xl text-white">
-                የሰንበት ትምህርት ቤት መታወቂያ ካርዶች ማተሚያ
+                የ{SUNDAY_SCHOOL_SHORT_NAME} መታወቂያ ካርዶች ማተሚያ
               </h3>
               <p className="text-xs text-amber-200">
                 {singleStudent 
@@ -83,12 +84,17 @@ export const IdCardPrinter: React.FC<IdCardPrinterProps> = ({
                 {/* Card Header */}
                 <div className="border-b-2 border-[#C59B27] pb-2 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-[#58111A] text-[#E8C56A] flex items-center justify-center font-bold text-sm shadow-sm">
-                      ✝
-                    </div>
+                    <img
+                      src="/logo.png"
+                      alt={SUNDAY_SCHOOL_SHORT_NAME}
+                      className="w-9 h-9 rounded-full object-cover shadow-sm border border-[#C59B27] bg-white shrink-0"
+                    />
                     <div>
-                      <h4 className="font-extrabold text-[12px] text-[#58111A] leading-tight">
-                        የሰንበት ትምህርት ቤት
+                      <p className="text-[8px] font-bold text-[#781A28] leading-tight">
+                        {CHURCH_NAME}
+                      </p>
+                      <h4 className="font-extrabold text-[11px] text-[#58111A] leading-tight">
+                        {SUNDAY_SCHOOL_SHORT_NAME}
                       </h4>
                       <p className="text-[9px] text-gray-500 font-medium">የተማሪ መታወቂያ ካርድ</p>
                     </div>

@@ -93,14 +93,14 @@ export const DescriptiveStats: React.FC<DescriptiveStatsProps> = ({
   }));
 
   const handleExportCsv = () => {
-    let csv = 'መታወቂያ,ሙሉ ስም,የክርስትና ስም,ክፍል,የመገኘት መቶኛ,ተከታታይ መገኘት (Streak),የተገኙ,ያረፈዱ,ፈቃድ,የቀሩ\n';
+    let csv = 'መታወቂያ,ሙሉ ስም,የክርስትና ስም,ክፍል,የአቴንዳንስ መቶኛ,ተከታታይ አቴንዳንስ (Streak),የተገኙ,ያረፈዱ,ፈቃድ,የቀሩ\n';
     studentStatsList.forEach((s) => {
       csv += `"${s.student.student_id_code}","${s.student.full_name}","${s.student.christian_name || ''}","${s.student.grade_group}",${s.attendance_rate}%,${s.streak},${s.present_count},${s.late_count},${s.permission_count},${s.absent_count}\n`;
     });
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.setAttribute('download', `የሰንበት_ትምህርት_ቤት_መገኘት_ስታቲስቲክስ_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', `ዉሉደ_ያሬድ_አቴንዳንስ_ስታቲስቲክስ_${new Date().toISOString().split('T')[0]}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -120,10 +120,10 @@ export const DescriptiveStats: React.FC<DescriptiveStatsProps> = ({
             </span>
           </div>
           <h2 className="text-xl md:text-2xl font-bold text-gray-900 mt-1">
-            የእያንዳንዱ ተማሪ እና የአጠቃላይ መገኘት ስታቲስቲክስ
+            የእያንዳንዱ ተማሪ እና የአጠቃላይ አቴንዳንስ ስታቲስቲክስ
           </h2>
           <p className="text-xs text-gray-500 mt-0.5">
-            የተማሪዎችን የመገኘት ቋሚነት፣ ተከታታይ መገኘት (Streak) እና የክፍል አጠቃላይ ደረጃ በቀጥታ ይከታተሉ።
+            የተማሪዎችን የአቴንዳንስ ቋሚነት፣ ተከታታይ አቴንዳንስ (Streak) እና የክፍል አጠቃላይ ደረጃ በቀጥታ ይከታተሉ።
           </p>
         </div>
 
@@ -141,7 +141,7 @@ export const DescriptiveStats: React.FC<DescriptiveStatsProps> = ({
         {/* Overall Rate */}
         <div className="bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-amber-900/10">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-gray-500">አጠቃላይ የመገኘት ምጣኔ</span>
+            <span className="text-xs font-bold text-gray-500">አጠቃላይ የአቴንዳንስ ምጣኔ</span>
             <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
               <TrendingUp className="w-4 h-4" />
             </div>
@@ -225,7 +225,7 @@ export const DescriptiveStats: React.FC<DescriptiveStatsProps> = ({
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-[#781A28]" />
-              <h3 className="font-bold text-gray-900 text-sm">በክፍል ደረጃ የመገኘት ንጽጽር (%)</h3>
+              <h3 className="font-bold text-gray-900 text-sm">በክፍል ደረጃ የአቴንዳንስ ንጽጽር (%)</h3>
             </div>
             <span className="text-xs text-gray-400">የክፍሎች አማካይ</span>
           </div>
@@ -237,7 +237,7 @@ export const DescriptiveStats: React.FC<DescriptiveStatsProps> = ({
                 <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                 <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
                 <Tooltip
-                  formatter={(val: number) => [`${val}%`, 'የመገኘት ምጣኔ']}
+                  formatter={(val: number) => [`${val}%`, 'የአቴንዳንስ ምጣኔ']}
                   contentStyle={{ backgroundColor: '#fff', borderRadius: '12px', border: '1px solid #e5e7eb' }}
                 />
                 <Bar dataKey="rate" fill="#781A28" radius={[6, 6, 0, 0]} />
@@ -249,7 +249,7 @@ export const DescriptiveStats: React.FC<DescriptiveStatsProps> = ({
         {/* Status Distribution Pie Chart */}
         <div className="lg:col-span-4 bg-white p-5 rounded-2xl shadow-sm border border-amber-900/10 flex flex-col justify-between">
           <div className="flex items-center justify-between mb-2">
-            <h3 className="font-bold text-gray-900 text-sm">የመገኘት ሁኔታ ስርጭት</h3>
+            <h3 className="font-bold text-gray-900 text-sm">የአቴንዳንስ ሁኔታ ስርጭት</h3>
           </div>
 
           <div className="h-48 w-full flex items-center justify-center">
@@ -292,13 +292,13 @@ export const DescriptiveStats: React.FC<DescriptiveStatsProps> = ({
         <div className="p-4 border-b border-gray-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 bg-[#FDFBF7]">
           <div>
             <h3 className="font-bold text-gray-900 text-sm md:text-base flex items-center gap-2">
-              <span>የእያንዳንዱ ተማሪ የቀጥታ ስታቲስቲክስ</span>
+              <span>የእያንዳንዱ ተማሪ ስታቲስቲክስ</span>
               <span className="text-xs bg-[#781A28] text-white px-2 py-0.5 rounded-full font-bold">
                 {filteredStudentStats.length} ተማሪዎች
               </span>
             </h3>
             <p className="text-xs text-gray-500 mt-0.5">
-              የእያንዳንዱን ተማሪ ዝርዝር መረጃ፣ ተከታታይ መገኘት (Streak) እና የቀደሙ ክፍለ-ጊዜዎች ታሪክ ይመልከቱ።
+              የእያንዳንዱን ተማሪ ዝርዝር መረጃ፣ ተከታታይ አቴንዳንስ (Streak) እና የቀደሙ ክፍለ-ጊዜዎች ታሪክ ይመልከቱ።
             </p>
           </div>
 
@@ -337,7 +337,7 @@ export const DescriptiveStats: React.FC<DescriptiveStatsProps> = ({
                 className={`px-2 py-1 text-xs font-semibold rounded-lg flex items-center gap-1 ${
                   sortBy === 'streak' ? 'bg-white shadow text-[#781A28]' : 'text-gray-600'
                 }`}
-                title="በተከታታይ መገኘት ደርድር"
+                title="በተከታታይ አቴንዳንስ ደርድር"
               >
                 <span>Streak</span>
                 <Flame className="w-3 h-3 text-amber-500" />
@@ -353,7 +353,7 @@ export const DescriptiveStats: React.FC<DescriptiveStatsProps> = ({
               <tr>
                 <th className="p-3">ተማሪ</th>
                 <th className="p-3">ክፍል ደረጃ</th>
-                <th className="p-3">የመገኘት ምጣኔ (%)</th>
+                <th className="p-3">የአቴንዳንስ ምጣኔ (%)</th>
                 <th className="p-3">ተከታታይ (Streak)</th>
                 <th className="p-3">ስርጭት (ተ/አ/ፈ/ቀ)</th>
                 <th className="p-3">ደረጃ (ግምገማ)</th>
@@ -529,13 +529,13 @@ export const DescriptiveStats: React.FC<DescriptiveStatsProps> = ({
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-3 text-center">
                 <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200">
-                  <span className="text-xs text-emerald-800 font-semibold block">የመገኘት መቶኛ</span>
+                  <span className="text-xs text-emerald-800 font-semibold block">የአቴንዳንስ መቶኛ</span>
                   <span className="text-2xl font-extrabold text-emerald-700">
                     {selectedStudentStats.attendance_rate}%
                   </span>
                 </div>
                 <div className="p-3 bg-amber-50 rounded-xl border border-amber-200">
-                  <span className="text-xs text-amber-800 font-semibold block">ተከታታይ መገኘት (Streak)</span>
+                  <span className="text-xs text-amber-800 font-semibold block">ተከታታይ አቴንዳንስ (Streak)</span>
                   <span className="text-2xl font-extrabold text-amber-700 flex items-center justify-center gap-1">
                     <Flame className="w-5 h-5 text-amber-500 fill-amber-500" />
                     {selectedStudentStats.streak}

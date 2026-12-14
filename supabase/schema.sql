@@ -1,6 +1,6 @@
 -- ========================================================
--- የሰንበት ትምህርት ቤት የተማሪዎች አቴንዳንስ መቆጣጠሪያ - Database Schema
--- Sunday School Attendance Tracker Database Schema (Supabase)
+-- ደብረ ይባቤ ቅዱስ ያሬድ ቤተ ክርስትያን - ዉሉደ ያሬድ ሰንበት ትምህርት ቤት
+-- የተማሪዎች አቴንዳንስ መቆጣጠሪያ - Database Schema (Supabase)
 -- ========================================================
 
 -- 1. Enable UUID Extension
@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS public.course_sessions (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
--- 4. Create Attendance Records Table (የመገኘት ምዝገባ ሰንጠረዥ)
+-- 4. Create Attendance Records Table (የአቴንዳንስ ምዝገባ ሰንጠረዥ)
 CREATE TABLE IF NOT EXISTS public.attendance_records (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     session_id UUID NOT NULL REFERENCES public.course_sessions(id) ON DELETE CASCADE,
@@ -62,25 +62,47 @@ CREATE INDEX IF NOT EXISTS idx_attendance_session ON public.attendance_records(s
 CREATE INDEX IF NOT EXISTS idx_attendance_student ON public.attendance_records(student_id);
 CREATE INDEX IF NOT EXISTS idx_attendance_status ON public.attendance_records(status);
 
--- 6. Row Level Security (RLS) Settings
+-- 6. Table Grants & Row Level Security (RLS) Settings
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT ALL ON TABLE public.students TO anon, authenticated;
+GRANT ALL ON TABLE public.course_sessions TO anon, authenticated;
+GRANT ALL ON TABLE public.attendance_records TO anon, authenticated;
+
 ALTER TABLE public.students ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.attendance_records ENABLE ROW LEVEL SECURITY;
 
 -- Allow public read & write access for Sunday School app users/admins
-CREATE POLICY "Allow public read access to students" ON public.students FOR SELECT USING (true);
-CREATE POLICY "Allow public insert/update to students" ON public.students FOR ALL USING (true);
+DROP POLICY IF EXISTS "Allow public read access to students" ON public.students;
+DROP POLICY IF EXISTS "Allow public insert/update to students" ON public.students;
+CREATE POLICY "Allow public insert/update to students" ON public.students FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 
-CREATE POLICY "Allow public read access to sessions" ON public.course_sessions FOR SELECT USING (true);
-CREATE POLICY "Allow public insert/update to sessions" ON public.course_sessions FOR ALL USING (true);
+DROP POLICY IF EXISTS "Allow public read access to sessions" ON public.course_sessions;
+DROP POLICY IF EXISTS "Allow public insert/update to sessions" ON public.course_sessions;
+CREATE POLICY "Allow public insert/update to sessions" ON public.course_sessions FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 
-CREATE POLICY "Allow public read access to attendance" ON public.attendance_records FOR SELECT USING (true);
-CREATE POLICY "Allow public insert/update to attendance" ON public.attendance_records FOR ALL USING (true);
+DROP POLICY IF EXISTS "Allow public read access to attendance" ON public.attendance_records;
+DROP POLICY IF EXISTS "Allow public insert/update to attendance" ON public.attendance_records;
+CREATE POLICY "Allow public insert/update to attendance" ON public.attendance_records FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 
 -- 7. Realtime Enablement (Optional for instant live sync)
-ALTER PUBLICATION supabase_realtime ADD TABLE public.attendance_records;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.course_sessions;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.students;
+DO $$
+BEGIN
+  ALTER PUBLICATION supabase_realtime ADD TABLE public.attendance_records;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+DO $$
+BEGIN
+  ALTER PUBLICATION supabase_realtime ADD TABLE public.course_sessions;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+DO $$
+BEGIN
+  ALTER PUBLICATION supabase_realtime ADD TABLE public.students;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 -- 8. Seed Sample Data (የመጀመሪያ ናሙና መረጃዎች)
 INSERT INTO public.students (student_id_code, full_name, christian_name, gender, phone, parent_phone, grade_group, avatar_color) VALUES
@@ -94,9 +116,4 @@ INSERT INTO public.students (student_id_code, full_name, christian_name, gender,
 ('SS-2024-008', 'ኤልሳቤጥ ግርማ', 'አመተ ማርያም', 'F', '0988990011', '0988778899', '፫ኛ ክፍል', '#4C1D95')
 ON CONFLICT (student_id_code) DO NOTHING;
 
--- Seed Sample Sessions
-INSERT INTO public.course_sessions (title, course_code, session_date, ethiopian_date, start_time, end_time, instructor, grade_group, status, notes) VALUES
-('የነገረ መለኮት መግቢያ እና ክርስቲያናዊ ስነ ምግባር', 'THEO-101', CURRENT_DATE, 'ኅዳር 08 ቀን 2017', '09:00:00', '11:30:00', 'መምህር ቀሲስ ዮሐንስ', 'ሁሉንም', 'active', 'የዛሬው ትምህርት በሰዓቱ ተጀምሯል'),
-('የመጽሐፍ ቅዱስ ጥናት - ኦሪት ዘፍጥረት', 'BIB-201', CURRENT_DATE - INTERVAL '7 days', 'ኅዳር 01 ቀን 2017', '09:00:00', '11:00:00', 'መምህር ዳዊት ሰለሞን', 'ወጣቶች', 'completed', 'ያለፈው ሳምንት ትምህርት'),
-('የዜማ እና የቅዳሴ ትምህርት', 'ZEM-102', CURRENT_DATE - INTERVAL '14 days', 'ጥቅምት 23 ቀን 2017', '08:30:00', '11:00:00', 'ሊቀ መዘምራን ቴዎድሮስ', 'ሁሉንም', 'completed', 'የዜማ ልምምድ')
-ON CONFLICT DO NOTHING;
+-- 8. Courses/Sessions are added dynamically by the admin in the app before taking attendance.

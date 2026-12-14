@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Calendar, 
   Edit3, 
@@ -10,11 +10,14 @@ import {
   FileText,
   Search,
   Filter,
-  Check
+  Check,
+  Plus,
+  Trash2
 } from 'lucide-react';
 import { CourseSession, Student, AttendanceRecord, AttendanceStatus } from '../types';
 import { STATUS_TRANSLATIONS } from '../lib/mockData';
 import { getCurrentTimeString } from '../lib/ethiopianCalendar';
+import { ConfirmRemoveAttendanceModal } from './ConfirmRemoveAttendanceModal';
 
 interface AttendanceEditorProps {
   sessions: CourseSession[];
@@ -23,6 +26,7 @@ interface AttendanceEditorProps {
   onUpdateRecord: (record: AttendanceRecord) => Promise<void>;
   onCreateRecord: (sessionId: string, studentId: string, status: AttendanceStatus, time?: string, notes?: string) => Promise<void>;
   onDeleteRecord: (id: string) => Promise<void>;
+  onOpenAddCourse: () => void;
 }
 
 export const AttendanceEditor: React.FC<AttendanceEditorProps> = ({
@@ -31,9 +35,16 @@ export const AttendanceEditor: React.FC<AttendanceEditorProps> = ({
   attendanceRecords,
   onUpdateRecord,
   onCreateRecord,
-  onDeleteRecord
+  onDeleteRecord,
+  onOpenAddCourse
 }) => {
   const [selectedSessionId, setSelectedSessionId] = useState<string>(sessions[0]?.id || '');
+
+  useEffect(() => {
+    if (sessions.length > 0 && !sessions.some((s) => s.id === selectedSessionId)) {
+      setSelectedSessionId(sessions[0].id);
+    }
+  }, [sessions, selectedSessionId]);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | AttendanceStatus>('all');
   const [editingRecordId, setEditingRecordId] = useState<string | null>(null);
@@ -42,6 +53,12 @@ export const AttendanceEditor: React.FC<AttendanceEditorProps> = ({
   const [tempStatus, setTempStatus] = useState<AttendanceStatus>('present');
   const [tempTime, setTempTime] = useState<string>('');
   const [tempNote, setTempNote] = useState<string>('');
+
+  // Pending deletion target for warning modal
+  const [pendingDelete, setPendingDelete] = useState<{
+    student: Student;
+    record: AttendanceRecord;
+  } | null>(null);
 
   const currentSession = sessions.find((s) => s.id === selectedSessionId);
 
@@ -109,33 +126,43 @@ export const AttendanceEditor: React.FC<AttendanceEditorProps> = ({
               <Edit3 className="w-4 h-4" />
             </span>
             <span className="text-xs font-bold uppercase tracking-wider text-[#781A28]">
-              የመገኘት መዝገብ ማስተካከያ (Admin Attendance Editor)
+              የአቴንዳንስ መዝገብ ማስተካከያ (Admin Attendance Editor)
             </span>
           </div>
           <h2 className="text-xl md:text-2xl font-bold text-gray-900 mt-1">
-            የተማሪዎችን መገኘት ወደኋላ ተመልሰው ያስተካክሉ
+            የተማሪዎችን አቴንዳንስ ወደኋላ ተመልሰው ያስተካክሉ
           </h2>
           <p className="text-xs text-gray-500 mt-0.5">
             የተማሪዎች ሁኔታ ሲቀየር (ምሳሌ፡ የቀሩበት በፈቃድ ሲተካ ወይም ሰዓት ሲስተካከል) በቀላሉ ያስተካክሉ።
           </p>
         </div>
 
-        {/* Select Session Dropdown */}
-        <div className="flex items-center gap-2 bg-[#F8F4EB] p-2 rounded-xl border border-amber-900/15">
-          <Calendar className="w-4 h-4 text-[#781A28]" />
-          <span className="text-xs font-bold text-gray-700">ክፍለ-ጊዜ:</span>
-          <select
-            value={selectedSessionId}
-            onChange={(e) => setSelectedSessionId(e.target.value)}
-            className="bg-transparent text-xs md:text-sm font-bold text-[#781A28] outline-none cursor-pointer max-w-[260px]"
+        {/* Select Course Dropdown or Add Button */}
+        {sessions.length > 0 ? (
+          <div className="flex items-center gap-2 bg-[#F8F4EB] p-2 rounded-xl border border-amber-900/15">
+            <Calendar className="w-4 h-4 text-[#781A28]" />
+            <span className="text-xs font-bold text-gray-700">ኮርስ:</span>
+            <select
+              value={selectedSessionId}
+              onChange={(e) => setSelectedSessionId(e.target.value)}
+              className="bg-transparent text-xs md:text-sm font-bold text-[#781A28] outline-none cursor-pointer max-w-[260px]"
+            >
+              {sessions.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.title} ({s.session_date})
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : (
+          <button
+            onClick={onOpenAddCourse}
+            className="px-4 py-2 bg-[#781A28] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow"
           >
-            {sessions.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.title} ({s.session_date})
-              </option>
-            ))}
-          </select>
-        </div>
+            <Plus className="w-4 h-4" />
+            <span>ኮርስ ጨምር</span>
+          </button>
+        )}
       </div>
 
       {/* Filter and Search Bar */}
@@ -206,7 +233,7 @@ export const AttendanceEditor: React.FC<AttendanceEditorProps> = ({
               <tr>
                 <th className="p-3">ተማሪ</th>
                 <th className="p-3">የመታወቂያ ኮድ</th>
-                <th className="p-3">የመገኘት ሁኔታ</th>
+                <th className="p-3">የአቴንዳንስ ሁኔታ</th>
                 <th className="p-3">የገቡበት ሰዓት</th>
                 <th className="p-3">ማስታወሻ / ምክንያት</th>
                 <th className="p-3 text-right">የሁኔታ ፈጣን መቀየሪያ</th>
@@ -361,13 +388,22 @@ export const AttendanceEditor: React.FC<AttendanceEditorProps> = ({
                             <XCircle className="w-3.5 h-3.5" />
                           </button>
                           {rec && (
-                            <button
-                              onClick={() => startEdit(rec)}
-                              className="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg hover:bg-gray-100 ml-1"
-                              title="ዝርዝር ማስተካከያ"
-                            >
-                              <Edit3 className="w-3.5 h-3.5" />
-                            </button>
+                            <>
+                              <button
+                                onClick={() => startEdit(rec)}
+                                className="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg hover:bg-gray-100 ml-1"
+                                title="ዝርዝር ማስተካከያ"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => setPendingDelete({ student, record: rec })}
+                                className="p-1.5 text-rose-500 hover:text-rose-700 rounded-lg hover:bg-rose-50"
+                                title="ከአቴንዳንስ ዝርዝር አስወግድ"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </>
                           )}
                         </div>
                       )}
@@ -379,6 +415,16 @@ export const AttendanceEditor: React.FC<AttendanceEditorProps> = ({
           </table>
         </div>
       </div>
+
+      {/* Warning Modal before removing a student's attendance record */}
+      <ConfirmRemoveAttendanceModal
+        isOpen={Boolean(pendingDelete)}
+        student={pendingDelete?.student || null}
+        record={pendingDelete?.record || null}
+        session={currentSession}
+        onConfirm={onDeleteRecord}
+        onClose={() => setPendingDelete(null)}
+      />
     </div>
   );
 };
