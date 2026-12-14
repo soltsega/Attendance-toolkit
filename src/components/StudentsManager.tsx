@@ -11,7 +11,8 @@ import {
   Plus, 
   X,
   Sparkles,
-  Download
+  Download,
+  AlertTriangle
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Student } from '../types';
@@ -35,6 +36,8 @@ export const StudentsManager: React.FC<StudentsManagerProps> = ({
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
   const [activeQrStudent, setActiveQrStudent] = useState<Student | null>(null);
   const [printerModalStudent, setPrinterModalStudent] = useState<Student | null | 'all'>(null);
+  const [pendingDeleteStudent, setPendingDeleteStudent] = useState<Student | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Form state
   const [formData, setFormData] = useState<Partial<Student>>({
@@ -68,9 +71,13 @@ export const StudentsManager: React.FC<StudentsManagerProps> = ({
   });
 
   const handleOpenAdd = () => {
-    // Generate new code like SS-2024-XXX
-    const nextNum = students.length + 1;
-    const padded = nextNum.toString().padStart(3, '0');
+    // Generate unique code like SS-2024-XXX avoiding collisions after deletions
+    const maxNum = students.reduce((max, s) => {
+      const match = s.student_id_code.match(/(\d+)$/);
+      const num = match ? parseInt(match[1], 10) : 0;
+      return num > max ? num : max;
+    }, 0);
+    const padded = (maxNum + 1).toString().padStart(3, '0');
     setFormData({
       student_id_code: `SS-2024-${padded}`,
       full_name: '',
@@ -102,9 +109,14 @@ export const StudentsManager: React.FC<StudentsManagerProps> = ({
     setIsAddModalOpen(false);
   };
 
-  const handleDelete = async (id: string, name: string) => {
-    if (confirm(`እርግጠኛ ነዎት ተማሪ "${name}" ከስርዓቱ እንዲሰረዝ ይፈልጋሉ?`)) {
-      await onDeleteStudent(id);
+  const handleConfirmDelete = async () => {
+    if (!pendingDeleteStudent) return;
+    setIsDeleting(true);
+    try {
+      await onDeleteStudent(pendingDeleteStudent.id);
+      setPendingDeleteStudent(null);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -180,100 +192,185 @@ export const StudentsManager: React.FC<StudentsManagerProps> = ({
         </div>
       </div>
 
-      {/* Students Table */}
+      {/* Students List (Mobile Cards + Desktop Table) */}
       <div className="bg-white rounded-2xl shadow-sm border border-amber-900/10 overflow-hidden">
         <div className="p-4 border-b border-gray-100 flex justify-between items-center bg-[#FDFBF7]">
           <h3 className="font-bold text-gray-900 text-sm">
             የተማሪዎች ዝርዝር ({filteredStudents.length} ተማሪዎች)
           </h3>
-          <span className="text-xs text-gray-500">ለማተም የካርድ ምልክቱን ይጫኑ</span>
+          <span className="text-xs text-gray-500 hidden sm:inline">ለማተም የካርድ ምልክቱን ይጫኑ</span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs md:text-sm">
-            <thead className="bg-[#F8F4EB] text-gray-700 font-bold border-b">
-              <tr>
-                <th className="p-3">ተማሪ</th>
-                <th className="p-3">መታወቂያ ቁጥር</th>
-                <th className="p-3">የክርስትና ስም</th>
-                <th className="p-3">ክፍል ደረጃ</th>
-                <th className="p-3">ስልክ ቁጥር</th>
-                <th className="p-3">QR ኮድ</th>
-                <th className="p-3 text-right">እርምጃዎች</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
+        {filteredStudents.length === 0 ? (
+          <div className="p-10 text-center text-gray-400 text-xs">
+            ምንም ተማሪ አልተገኘም።
+          </div>
+        ) : (
+          <>
+            {/* Mobile Card View (All actions including Delete clearly visible without horizontal scroll) */}
+            <div className="md:hidden divide-y divide-gray-100">
               {filteredStudents.map((student) => (
-                <tr key={student.id} className="hover:bg-amber-50/30 transition-colors">
-                  <td className="p-3 font-semibold text-gray-900 flex items-center gap-2.5">
-                    <div
-                      className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
-                      style={{ backgroundColor: student.avatar_color || '#781A28' }}
-                    >
-                      {student.full_name.charAt(0)}
+                <div key={student.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm font-bold shrink-0"
+                        style={{ backgroundColor: student.avatar_color || '#781A28' }}
+                      >
+                        {student.full_name.charAt(0)}
+                      </div>
+                      <div className="min-w-0">
+                        <h4 className="font-bold text-gray-900 text-sm truncate">
+                          {student.full_name}
+                        </h4>
+                        <div className="flex items-center gap-2 text-[11px] text-gray-500 flex-wrap">
+                          <span className="font-mono font-bold text-[#781A28]">
+                            {student.student_id_code}
+                          </span>
+                          <span>•</span>
+                          <span>{student.grade_group}</span>
+                          <span>•</span>
+                          <span>{student.gender === 'M' ? 'ወንድ' : 'ሴት'}</span>
+                        </div>
+                        {student.christian_name && (
+                          <p className="text-[11px] text-[#781A28] font-medium">
+                            ክርስትና: {student.christian_name}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                    <div>
-                      <span>{student.full_name}</span>
-                      <span className="text-[10px] text-gray-400 block font-normal">
-                        {student.gender === 'M' ? 'ወንድ' : 'ሴት'}
-                      </span>
+                  </div>
+
+                  {(student.phone || student.parent_phone) && (
+                    <div className="text-[11px] text-gray-500 font-mono flex items-center gap-1.5">
+                      <Phone className="w-3 h-3 text-gray-400" />
+                      <span>{student.phone || student.parent_phone}</span>
                     </div>
-                  </td>
-                  <td className="p-3 font-mono font-bold text-[#781A28]">{student.student_id_code}</td>
-                  <td className="p-3 text-[#781A28] font-medium">{student.christian_name || '-'}</td>
-                  <td className="p-3">
-                    <span className="bg-gray-100 text-gray-700 px-2 py-0.5 rounded text-xs">
-                      {student.grade_group}
-                    </span>
-                  </td>
-                  <td className="p-3 text-gray-600 font-mono">
-                    {student.phone || student.parent_phone || '-'}
-                  </td>
-                  <td className="p-3">
+                  )}
+
+                  <div className="grid grid-cols-4 gap-1.5 pt-1">
                     <button
                       onClick={() => setActiveQrStudent(student)}
-                      className="p-1.5 hover:bg-amber-100 rounded-lg text-gray-700 hover:text-[#781A28] transition-colors"
-                      title="QR ኮድ አሳይ"
+                      className="py-1.5 px-2 bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1"
                     >
-                      <QrCode className="w-5 h-5" />
+                      <QrCode className="w-3.5 h-3.5" />
+                      <span>QR</span>
                     </button>
-                  </td>
-                  <td className="p-3 text-right">
-                    <div className="flex items-center justify-end gap-1.5">
-                      {/* Print Card Button */}
-                      <button
-                        onClick={() => setPrinterModalStudent(student)}
-                        className="px-2.5 py-1 bg-amber-50 text-[#781A28] hover:bg-amber-100 border border-amber-200 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors"
-                        title="መታወቂያ ካርድ አትም"
-                      >
-                        <Printer className="w-3.5 h-3.5" />
-                        <span>ካርድ</span>
-                      </button>
-
-                      {/* Edit */}
-                      <button
-                        onClick={() => handleOpenEdit(student)}
-                        className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                        title="አስተካክል"
-                      >
-                        <Edit3 className="w-4 h-4" />
-                      </button>
-
-                      {/* Delete */}
-                      <button
-                        onClick={() => handleDelete(student.id, student.full_name)}
-                        className="p-1.5 text-gray-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                        title="ሰርዝ"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
+                    <button
+                      onClick={() => setPrinterModalStudent(student)}
+                      className="py-1.5 px-2 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-[#781A28] rounded-xl text-[11px] font-bold flex items-center justify-center gap-1"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>ካርድ</span>
+                    </button>
+                    <button
+                      onClick={() => handleOpenEdit(student)}
+                      className="py-1.5 px-2 bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      <span>አስተካክል</span>
+                    </button>
+                    <button
+                      onClick={() => setPendingDeleteStudent(student)}
+                      className="py-1.5 px-2 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>ሰርዝ</span>
+                    </button>
+                  </div>
+                </div>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs md:text-sm">
+                <thead className="bg-[#F8F4EB] text-gray-700 font-bold border-b">
+                  <tr>
+                    <th className="p-3">ተማሪ</th>
+                    <th className="p-3">መታወቂያ ቁጥር</th>
+                    <th className="p-3">የክርስትና ስም</th>
+                    <th className="p-3">ክፍል ደረጃ</th>
+                    <th className="p-3">ስልክ ቁጥር</th>
+                    <th className="p-3">QR ኮድ</th>
+                    <th className="p-3 text-right">እርምጃዎች</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {filteredStudents.map((student) => (
+                    <tr key={student.id} className="hover:bg-amber-50/30 transition-colors">
+                      <td className="p-3 font-semibold text-gray-900 flex items-center gap-2.5">
+                        <div
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
+                          style={{ backgroundColor: student.avatar_color || '#781A28' }}
+                        >
+                          {student.full_name.charAt(0)}
+                        </div>
+                        <div>
+                          <span>{student.full_name}</span>
+                          <span className="text-[10px] text-gray-400 block font-normal">
+                            {student.gender === 'M' ? 'ወንድ' : 'ሴት'}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="p-3 font-mono font-bold text-[#781A28]">{student.student_id_code}</td>
+                      <td className="p-3 text-[#781A28] font-medium">{student.christian_name || '-'}</td>
+                      <td className="p-3">
+                        <span className="bg-gray-100 text-gray-700 px-2 py-0.5 rounded text-xs">
+                          {student.grade_group}
+                        </span>
+                      </td>
+                      <td className="p-3 text-gray-600 font-mono">
+                        {student.phone || student.parent_phone || '-'}
+                      </td>
+                      <td className="p-3">
+                        <button
+                          onClick={() => setActiveQrStudent(student)}
+                          className="p-1.5 hover:bg-amber-100 rounded-lg text-gray-700 hover:text-[#781A28] transition-colors"
+                          title="QR ኮድ አሳይ"
+                        >
+                          <QrCode className="w-5 h-5" />
+                        </button>
+                      </td>
+                      <td className="p-3 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {/* Print Card Button */}
+                          <button
+                            onClick={() => setPrinterModalStudent(student)}
+                            className="px-2.5 py-1 bg-amber-50 text-[#781A28] hover:bg-amber-100 border border-amber-200 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors"
+                            title="መታወቂያ ካርድ አትም"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                            <span>ካርድ</span>
+                          </button>
+
+                          {/* Edit */}
+                          <button
+                            onClick={() => handleOpenEdit(student)}
+                            className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                            title="አስተካክል"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+
+                          {/* Delete */}
+                          <button
+                            onClick={() => setPendingDeleteStudent(student)}
+                            className="px-2.5 py-1 bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors"
+                            title="ተማሪውን ከዝርዝር ሰርዝ"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>ሰርዝ</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Add / Edit Student Modal */}
@@ -483,6 +580,81 @@ export const StudentsManager: React.FC<StudentsManagerProps> = ({
           singleStudent={printerModalStudent === 'all' ? null : printerModalStudent}
           onClose={() => setPrinterModalStudent(null)}
         />
+      )}
+
+      {/* Delete Student Warning Confirmation Modal */}
+      {pendingDeleteStudent && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border-2 border-rose-200">
+            <div className="bg-rose-700 text-white p-5 flex justify-between items-center border-b-4 border-amber-400">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 bg-white/15 rounded-xl">
+                  <AlertTriangle className="w-5 h-5 text-amber-300" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-base">ማስጠንቀቂያ: ተማሪውን ከዝርዝር መሰረዝ</h3>
+                  <p className="text-[11px] text-rose-100">Confirm Student Deletion</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setPendingDeleteStudent(null)}
+                disabled={isDeleting}
+                className="text-white/75 hover:text-white p-1 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-2xl text-xs text-amber-950 leading-relaxed flex items-start gap-2.5">
+                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-bold text-rose-800 mb-0.5">
+                    እርግጠኛ ነዎት ተማሪ «{pendingDeleteStudent.full_name}»ን ከዝርዝር መሰረዝ ይፈልጋሉ?
+                  </p>
+                  <p>
+                    ይህን ተማሪ ሲሰርዙ የተማሪው መገለጫ፣ የ QR መታወቂያው እና ሁሉም የአቴንዳንስ ታሪኩ ከስርዓቱ እና ከ Supabase ዳታቤዝ ላይ በቋሚነት ይጠፋሉ።
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-3.5 bg-gray-50 rounded-2xl border border-gray-200 space-y-1.5 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-gray-500">ሙሉ ስም:</span>
+                  <span className="font-bold text-gray-900">{pendingDeleteStudent.full_name}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">መታወቂያ ቁጥር:</span>
+                  <span className="font-mono font-bold text-[#781A28]">{pendingDeleteStudent.student_id_code}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">ክፍል ደረጃ:</span>
+                  <span className="font-semibold text-gray-800">{pendingDeleteStudent.grade_group}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 bg-gray-50 border-t border-gray-100 flex justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setPendingDeleteStudent(null)}
+                className="px-4 py-2 bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 rounded-xl text-xs font-bold"
+              >
+                ተመለስ / ሰርዝ
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleConfirmDelete}
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow flex items-center gap-1.5 disabled:opacity-60"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>{isDeleting ? 'በመሰረዝ ላይ...' : 'አዎ፣ ተማሪውን ሰርዝ'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -144,6 +144,7 @@ export function App() {
   const handleDeleteStudent = async (studentId: string) => {
     await deleteStudent(studentId);
     setStudents((prev) => prev.filter((s) => s.id !== studentId));
+    setAttendanceRecords((prev) => prev.filter((r) => r.student_id !== studentId));
   };
 
   // Handler: Save Course Session

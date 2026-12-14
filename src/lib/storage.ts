@@ -144,13 +144,19 @@ export async function deleteStudent(studentId: string): Promise<void> {
   const supabase = getSupabaseClient();
   if (supabase) {
     try {
-      await supabase.from('students').delete().eq('id', studentId);
+      const { error } = await supabase.from('students').delete().eq('id', studentId);
+      if (error) {
+        console.warn('Supabase delete student error:', error.message);
+      }
     } catch (e) {
       console.error(e);
     }
   }
   const students = getLocal<Student[]>(STORAGE_KEYS.STUDENTS, INITIAL_STUDENTS);
   setLocal(STORAGE_KEYS.STUDENTS, students.filter(s => s.id !== studentId));
+
+  const records = getLocal<AttendanceRecord[]>(STORAGE_KEYS.ATTENDANCE, INITIAL_ATTENDANCE);
+  setLocal(STORAGE_KEYS.ATTENDANCE, records.filter(r => r.student_id !== studentId));
 }
 
 // -------------------------------------------------------------
