@@ -204,107 +204,107 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           </div>
 
-          {/* Standard Menu Toggle Button (Shows / Hides navigation list) */}
-          <button
-            type="button"
-            onClick={() => setIsMenuOpen((prev) => !prev)}
-            aria-expanded={isMenuOpen}
-            aria-label="ምናሌ ክፈት ወይም ዝጋ"
-            className={`p-2 rounded-xl border transition-all flex items-center gap-1.5 ${
-              isMenuOpen
-                ? 'bg-[#E8C56A] text-[#58111A] border-[#E8C56A]'
-                : 'bg-[#410C13] hover:bg-[#781A28] text-white border-white/15'
-            }`}
-          >
-            {isMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            <span className="hidden sm:inline text-xs font-bold">
-              {isMenuOpen ? 'ዝጋ' : 'ምናሌ'}
-            </span>
-          </button>
-        </div>
-      </div>
+          {/* Standard Menu Toggle Button + Right-Anchored Dropdown List */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setIsMenuOpen((prev) => !prev)}
+              aria-expanded={isMenuOpen}
+              aria-label="ምናሌ ክፈት ወይም ዝጋ"
+              className={`p-2 rounded-xl border transition-all flex items-center gap-1.5 ${
+                isMenuOpen
+                  ? 'bg-[#E8C56A] text-[#58111A] border-[#E8C56A]'
+                  : 'bg-[#410C13] hover:bg-[#781A28] text-white border-white/15'
+              }`}
+            >
+              {isMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              <span className="hidden sm:inline text-xs font-bold">
+                {isMenuOpen ? 'ዝጋ' : 'ምናሌ'}
+              </span>
+            </button>
 
-      {/* Collapsible Toggle Menu List (Shown only when toggled open) */}
-      {isMenuOpen && (
-        <nav className="bg-[#410C13] border-t border-white/10 px-3 sm:px-4 py-3 shadow-inner">
-          <div className="max-w-7xl mx-auto space-y-3">
-            {/* Navigation Links Grid / List */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
-              {navOptions.map((option) => {
-                const isSelected = option.id === currentTab;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    onClick={() => {
-                      setCurrentTab(option.id);
-                      setIsMenuOpen(false);
-                    }}
-                    className={`w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between gap-2 transition-all ${
-                      isSelected
-                        ? 'bg-[#C59B27] text-[#58111A] font-extrabold shadow-sm'
-                        : 'text-gray-100 hover:bg-white/10 font-semibold'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className={isSelected ? 'text-[#58111A]' : 'text-[#E8C56A]'}>
-                        {option.icon}
-                      </span>
-                      <span className="text-xs sm:text-sm truncate">{option.label}</span>
-                    </div>
-                    {option.badge && (
-                      <span
-                        className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                          isSelected ? 'bg-[#58111A] text-white' : 'bg-red-600 text-white'
+            {isMenuOpen && (
+              <nav className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-[#410C13] text-white rounded-2xl shadow-2xl border-2 border-[#C59B27]/60 overflow-hidden z-50">
+                <div className="p-2 space-y-1 max-h-[75vh] overflow-y-auto">
+                  {navOptions.map((option) => {
+                    const isSelected = option.id === currentTab;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => {
+                          setCurrentTab(option.id);
+                          setIsMenuOpen(false);
+                        }}
+                        className={`w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between gap-2 transition-all ${
+                          isSelected
+                            ? 'bg-[#C59B27] text-[#58111A] font-extrabold shadow-sm'
+                            : 'text-gray-100 hover:bg-white/10 font-semibold'
                         }`}
                       >
-                        {option.badge}
-                      </span>
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className={isSelected ? 'text-[#58111A]' : 'text-[#E8C56A]'}>
+                            {option.icon}
+                          </span>
+                          <span className="text-xs sm:text-sm truncate">{option.label}</span>
+                        </div>
+                        {option.badge && (
+                          <span
+                            className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                              isSelected ? 'bg-[#58111A] text-white' : 'bg-red-600 text-white'
+                            }`}
+                          >
+                            {option.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Mobile Account & Logout Bar inside Right Menu */}
+                <div className="md:hidden p-2.5 bg-[#2F080D] border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs min-w-0">
+                    <span className="font-bold text-white truncate max-w-[100px]">
+                      {currentAdmin.full_name}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded-full bg-[#C59B27] text-[#58111A] font-extrabold text-[9px] shrink-0">
+                      {currentAdmin.role === 'super_admin' ? 'ዋና አስተዳዳሪ' : 'አስተዳዳሪ'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {currentAdmin.role === 'super_admin' && (
+                      <button
+                        onClick={() => {
+                          setIsMenuOpen(false);
+                          onOpenSupabaseModal();
+                        }}
+                        className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold ${
+                          isSupabaseConnected
+                            ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/40'
+                            : 'bg-amber-600/30 text-amber-300 border border-amber-500/40'
+                        }`}
+                      >
+                        <Database className="w-3 h-3" />
+                        <span>DB</span>
+                      </button>
                     )}
-                  </button>
-                );
-              })}
-            </div>
 
-            {/* Mobile Account & Logout Bar inside Toggle Menu */}
-            <div className="md:hidden pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs">
-                <span className="font-bold text-white">{currentAdmin.full_name}</span>
-                <span className="px-2 py-0.5 rounded-full bg-[#C59B27] text-[#58111A] font-extrabold text-[10px]">
-                  {currentAdmin.role === 'super_admin' ? 'ዋና አስተዳዳሪ' : 'አስተዳዳሪ'}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {currentAdmin.role === 'super_admin' && (
-                  <button
-                    onClick={() => {
-                      setIsMenuOpen(false);
-                      onOpenSupabaseModal();
-                    }}
-                    className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
-                      isSupabaseConnected
-                        ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/40'
-                        : 'bg-amber-600/30 text-amber-300 border border-amber-500/40'
-                    }`}
-                  >
-                    <Database className="w-3 h-3" />
-                    <span>{isSupabaseConnected ? 'Supabase' : 'DB ማገናኛ'}</span>
-                  </button>
-                )}
-
-                <button
-                  onClick={onLogout}
-                  className="flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold bg-rose-600/60 hover:bg-rose-600 text-white border border-rose-400/40"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>ውጣ</span>
-                </button>
-              </div>
-            </div>
+                    <button
+                      onClick={onLogout}
+                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-600/70 hover:bg-rose-600 text-white border border-rose-400/40"
+                    >
+                      <LogOut className="w-3 h-3" />
+                      <span>ውጣ</span>
+                    </button>
+                  </div>
+                </div>
+              </nav>
+            )}
           </div>
-        </nav>
-      )}
+        </div>
+      </div>
 
       {/* Slim Active Course Bar */}
       <div className="bg-[#410C13]/70 border-t border-white/10 px-3 sm:px-4 py-1.5">
