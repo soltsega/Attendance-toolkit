@@ -3,6 +3,23 @@ import { INITIAL_STUDENTS, INITIAL_SESSIONS, INITIAL_ATTENDANCE } from './mockDa
 import { getSupabaseClient } from './supabase';
 import { getCurrentTimeString } from './ethiopianCalendar';
 
+export function normalizeGradeGroup(grade?: string): string {
+  if (!grade) return 'ሁሉንም';
+  return grade.trim().replace(/\s+ክፍል$/, '');
+}
+
+export function isStudentEligibleForSession(student: Student, session?: CourseSession): boolean {
+  if (!session || !session.grade_group || session.grade_group.trim() === 'ሁሉንም') {
+    return true;
+  }
+  return normalizeGradeGroup(student.grade_group) === normalizeGradeGroup(session.grade_group);
+}
+
+export function getEligibleStudentsForSession(students: Student[], session?: CourseSession): Student[] {
+  const activeStudents = students.filter((s) => s.is_active !== false);
+  return activeStudents.filter((s) => isStudentEligibleForSession(s, session));
+}
+
 const STORAGE_KEYS = {
   STUDENTS: 'sunday_school_students',
   SESSIONS: 'sunday_school_sessions',
@@ -364,6 +381,61 @@ export async function deleteAttendanceRecord(id: string): Promise<void> {
   setLocal(STORAGE_KEYS.ATTENDANCE, records.filter(r => r.id !== id));
 }
 
+export async function seedAbsentRecordsForSession(
+  session: CourseSession,
+  students: Student[],
+  existingRecords: AttendanceRecord[],
+  markedBy: string = 'ሲስተም (በራስ-ሰር)'
+): Promise<AttendanceRecord[]> {
+  if (session.status === 'scheduled') return [];
+
+  const eligible = getEligibleStudentsForSession(students, session);
+  const existingStudentIds = new Set(
+    existingRecords.filter((r) => r.session_id === session.id).map((r) => r.student_id)
+  );
+
+  const now = new Date().toISOString();
+  const toInsert: AttendanceRecord[] = eligible
+    .filter((s) => !existingStudentIds.has(s.id))
+    .map((s) => ({
+      id: generateUUID(),
+      session_id: session.id,
+      student_id: s.id,
+      status: 'absent',
+      marked_via: 'manual',
+      check_in_time: '-',
+      timestamp: now,
+      notes: 'በራስ-ሰር ቀርቷል ተብሎ የተመዘገበ',
+      updated_at: now,
+      marked_by: markedBy
+    }));
+
+  if (toInsert.length === 0) return [];
+
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    try {
+      const { error } = await supabase
+        .from('attendance_records')
+        .upsert(toInsert, { onConflict: 'session_id,student_id', ignoreDuplicates: true });
+      if (error) {
+        console.warn('Supabase seed absent records error:', error.message);
+      }
+    } catch (e) {
+      console.warn('Supabase seed absent records failed:', e);
+    }
+  }
+
+  const localRecords = getLocal<AttendanceRecord[]>(STORAGE_KEYS.ATTENDANCE, INITIAL_ATTENDANCE);
+  const localExistingIds = new Set(
+    localRecords.filter((r) => r.session_id === session.id).map((r) => r.student_id)
+  );
+  const merged = [...toInsert.filter((r) => !localExistingIds.has(r.student_id)), ...localRecords];
+  setLocal(STORAGE_KEYS.ATTENDANCE, merged);
+
+  return toInsert;
+}
+
 // -------------------------------------------------------------
 // Live Descriptive Statistics Calculator
 // -------------------------------------------------------------
@@ -374,10 +446,15 @@ export function calculateStudentStats(
 ): StudentDescriptiveStats {
   const studentRecords = allAttendance.filter(r => r.student_id === student.id);
   
-  // Sort sessions chronologically
-  const sortedSessions = [...allSessions].sort((a, b) => 
-    new Date(a.session_date).getTime() - new Date(b.session_date).getTime()
-  );
+  // Sort sessions chronologically and only include sessions relevant to this student's grade (or where they have a record)
+  const sortedSessions = [...allSessions]
+    .filter((session) => {
+      if (session.status === 'scheduled') {
+        return studentRecords.some((r) => r.session_id === session.id);
+      }
+      return isStudentEligibleForSession(student, session) || studentRecords.some((r) => r.session_id === session.id);
+    })
+    .sort((a, b) => new Date(a.session_date).getTime() - new Date(b.session_date).getTime());
 
   let present = 0;
   let late = 0;
@@ -394,12 +471,10 @@ export function calculateStudentStats(
       else if (rec.status === 'permission') permission++;
       else if (rec.status === 'absent') absent++;
       history.push(rec.status);
-    } else {
-      // If session is completed or today, and not marked, consider absent
-      if (session.status === 'completed') {
-        absent++;
-        history.push('absent');
-      }
+    } else if (session.status === 'active' || session.status === 'completed') {
+      // Eligible students not marked present/late/permission are automatically absent
+      absent++;
+      history.push('absent');
     }
   }
 
@@ -449,53 +524,77 @@ export function calculateOverallStats(
   sessions: CourseSession[],
   attendance: AttendanceRecord[]
 ): OverallDescriptiveStats {
-  const activeStudents = students.filter(s => s.is_active);
-  const activeSessions = sessions;
+  const activeStudents = students.filter(s => s.is_active !== false);
+  const evaluableSessions = sessions.filter(s => s.status !== 'scheduled');
 
   let presentTotal = 0;
   let lateTotal = 0;
   let permissionTotal = 0;
   let absentTotal = 0;
 
-  attendance.forEach(r => {
-    if (r.status === 'present') presentTotal++;
-    else if (r.status === 'late') lateTotal++;
-    else if (r.status === 'permission') permissionTotal++;
-    else if (r.status === 'absent') absentTotal++;
+  // Map records by `${session_id}::${student_id}`
+  const recordMap = new Map<string, AttendanceRecord>();
+  attendance.forEach(r => recordMap.set(`${r.session_id}::${r.student_id}`, r));
+
+  let maleEligible = 0;
+  let maleAttended = 0;
+  let femaleEligible = 0;
+  let femaleAttended = 0;
+
+  const gradeTotals = new Map<string, { totalStudents: number; eligibleSlots: number; attendedSlots: number }>();
+  activeStudents.forEach(s => {
+    const existing = gradeTotals.get(s.grade_group) || { totalStudents: 0, eligibleSlots: 0, attendedSlots: 0 };
+    existing.totalStudents += 1;
+    gradeTotals.set(s.grade_group, existing);
   });
+
+  for (const session of evaluableSessions) {
+    for (const student of activeStudents) {
+      const rec = recordMap.get(`${session.id}::${student.id}`);
+      const eligible = isStudentEligibleForSession(student, session);
+
+      if (!eligible && !rec) continue;
+
+      const status = rec ? rec.status : 'absent';
+      if (status === 'present') presentTotal++;
+      else if (status === 'late') lateTotal++;
+      else if (status === 'permission') permissionTotal++;
+      else absentTotal++;
+
+      const attended = status === 'present' || status === 'late';
+      if (student.gender === 'M') {
+        maleEligible++;
+        if (attended) maleAttended++;
+      } else {
+        femaleEligible++;
+        if (attended) femaleAttended++;
+      }
+
+      const gStat = gradeTotals.get(student.grade_group);
+      if (gStat) {
+        gStat.eligibleSlots++;
+        if (attended) gStat.attendedSlots++;
+      }
+    }
+  }
 
   const totalActions = presentTotal + lateTotal + permissionTotal + absentTotal;
   const overallRate = totalActions > 0 
     ? Math.round(((presentTotal + lateTotal * 0.8 + permissionTotal * 0.5) / totalActions) * 100) 
     : 0;
 
-  // Gender breakdown
-  const males = activeStudents.filter(s => s.gender === 'M').map(s => s.id);
-  const females = activeStudents.filter(s => s.gender === 'F').map(s => s.id);
+  const maleRate = maleEligible > 0 ? Math.round((maleAttended / maleEligible) * 100) : 0;
+  const femaleRate = femaleEligible > 0 ? Math.round((femaleAttended / femaleEligible) * 100) : 0;
 
-  const maleAttendance = attendance.filter(r => males.includes(r.student_id) && (r.status === 'present' || r.status === 'late')).length;
-  const femaleAttendance = attendance.filter(r => females.includes(r.student_id) && (r.status === 'present' || r.status === 'late')).length;
-
-  const maleRate = males.length > 0 ? Math.round((maleAttendance / Math.max(1, males.length * sessions.length)) * 100) : 0;
-  const femaleRate = females.length > 0 ? Math.round((femaleAttendance / Math.max(1, females.length * sessions.length)) * 100) : 0;
-
-  // Grade breakdown
-  const grades = Array.from(new Set(activeStudents.map(s => s.grade_group)));
-  const gradeBreakdown = grades.map(g => {
-    const inGrade = activeStudents.filter(s => s.grade_group === g);
-    const inGradeIds = inGrade.map(s => s.id);
-    const attended = attendance.filter(r => inGradeIds.includes(r.student_id) && (r.status === 'present' || r.status === 'late')).length;
-    const maxPossible = Math.max(1, inGradeIds.length * sessions.length);
-    return {
-      grade: g,
-      total: inGrade.length,
-      rate: Math.min(100, Math.round((attended / maxPossible) * 100))
-    };
-  });
+  const gradeBreakdown = Array.from(gradeTotals.entries()).map(([grade, stats]) => ({
+    grade,
+    total: stats.totalStudents,
+    rate: stats.eligibleSlots > 0 ? Math.min(100, Math.round((stats.attendedSlots / stats.eligibleSlots) * 100)) : 0
+  }));
 
   return {
     total_students: activeStudents.length,
-    active_sessions_count: activeSessions.length,
+    active_sessions_count: sessions.length,
     overall_attendance_rate: overallRate,
     present_total: presentTotal,
     late_total: lateTotal,

@@ -26,6 +26,7 @@ import {
   recordAttendance, 
   updateAttendanceRecord, 
   deleteAttendanceRecord,
+  seedAbsentRecordsForSession,
   initDefaultData 
 } from './lib/storage';
 import { getSupabaseClient } from './lib/supabase';
@@ -149,6 +150,7 @@ export function App() {
 
   // Handler: Save Course Session
   const handleSaveSession = async (sessionData: Partial<CourseSession>) => {
+    const isNew = !sessionData.id;
     const saved = await saveSession(sessionData);
     setSessions((prev) => {
       const idx = prev.findIndex((s) => s.id === saved.id);
@@ -160,6 +162,32 @@ export function App() {
       return [saved, ...prev];
     });
     setActiveSessionId(saved.id);
+
+    // Automatically mark all eligible students for a newly created course as absent until marked present/late/permission
+    if (isNew) {
+      const seeded = await seedAbsentRecordsForSession(
+        saved,
+        students,
+        attendanceRecords,
+        currentAdmin?.full_name || 'ሲስተም (በራስ-ሰር)'
+      );
+      if (seeded.length > 0) {
+        setAttendanceRecords((prev) => [...seeded, ...prev]);
+      }
+    }
+  };
+
+  // Handler: Seed remaining unmarked eligible students as absent for a course
+  const handleFinalizeAbsent = async (session: CourseSession) => {
+    const seeded = await seedAbsentRecordsForSession(
+      session,
+      students,
+      attendanceRecords,
+      currentAdmin?.full_name || 'አስተዳዳሪ'
+    );
+    if (seeded.length > 0) {
+      setAttendanceRecords((prev) => [...seeded, ...prev]);
+    }
   };
 
   // Handler: Delete Course Session
@@ -302,6 +330,8 @@ export function App() {
                 attendanceRecords={attendanceRecords}
                 onNavigate={setCurrentTab}
                 onSaveSession={handleSaveSession}
+                onRecordAttendance={handleRecordAttendance}
+                onFinalizeAbsent={handleFinalizeAbsent}
                 onOpenAddCourse={() => setIsAddCourseModalOpen(true)}
               />
             )}

@@ -18,6 +18,7 @@ import { CourseSession, Student, AttendanceRecord, AttendanceStatus } from '../t
 import { STATUS_TRANSLATIONS } from '../lib/mockData';
 import { getCurrentTimeString } from '../lib/ethiopianCalendar';
 import { ConfirmRemoveAttendanceModal } from './ConfirmRemoveAttendanceModal';
+import { isStudentEligibleForSession } from '../lib/storage';
 
 interface AttendanceEditorProps {
   sessions: CourseSession[];
@@ -97,7 +98,11 @@ export const AttendanceEditor: React.FC<AttendanceEditorProps> = ({
     }
   };
 
-  const filteredStudents = students.filter((student) => {
+  const eligibleStudents = students.filter(
+    (student) => isStudentEligibleForSession(student, currentSession) || attendanceMap.has(student.id)
+  );
+
+  const filteredStudents = eligibleStudents.filter((student) => {
     const rec = attendanceMap.get(student.id);
     const status: AttendanceStatus = rec ? rec.status : 'absent';
 
@@ -135,6 +140,11 @@ export const AttendanceEditor: React.FC<AttendanceEditorProps> = ({
           <p className="text-xs text-gray-500 mt-0.5">
             የተማሪዎች ሁኔታ ሲቀየር (ምሳሌ፡ የቀሩበት በፈቃድ ሲተካ ወይም ሰዓት ሲስተካከል) በቀላሉ ያስተካክሉ።
           </p>
+          {currentSession && (
+            <p className="text-xs text-[#781A28] font-bold mt-1">
+              የሚታዩት: {currentSession.grade_group === 'ሁሉንም' ? 'ሁሉም ክፍሎች' : `${currentSession.grade_group} ብቻ`} ({eligibleStudents.length} ተማሪዎች)
+            </p>
+          )}
         </div>
 
         {/* Select Course Dropdown or Add Button */}

@@ -22,6 +22,7 @@ import { playSuccessChime, playWarningBeep } from '../lib/sound';
 import { getCurrentTimeString, formatAmharicTime } from '../lib/ethiopianCalendar';
 import { CourseFormFields } from './CourseQuickAdd';
 import { ConfirmRemoveAttendanceModal } from './ConfirmRemoveAttendanceModal';
+import { getEligibleStudentsForSession, isStudentEligibleForSession } from '../lib/storage';
 
 interface ScannerProps {
   activeSession: CourseSession | undefined;
@@ -62,10 +63,14 @@ export const Scanner: React.FC<ScannerProps> = ({
   const html5QrCodeRef = useRef<Html5Qrcode | null>(null);
   const isProcessingRef = useRef<boolean>(false);
 
-  // Filter attendance for the current active session
+  // Filter eligible students and attendance for the current active session
+  const eligibleStudents = activeSession
+    ? getEligibleStudentsForSession(students, activeSession)
+    : [];
   const sessionAttendance = attendanceRecords.filter(
     (r) => r.session_id === activeSession?.id
   );
+  const checkedInAttendance = sessionAttendance.filter((r) => r.status !== 'absent');
 
   // Initialize available cameras
   useEffect(() => {
@@ -154,11 +159,19 @@ export const Scanner: React.FC<ScannerProps> = ({
       return;
     }
 
-    // Check if already checked in today
+    if (!isStudentEligibleForSession(student, activeSession)) {
+      if (soundEnabled) playWarningBeep();
+      setScannerError(
+        `ይህ ኮርስ ለ «${activeSession.grade_group}» ብቻ ነው፤ ተማሪ ${student.full_name} (${student.grade_group}) በዚህ ኮርስ ዝርዝር ውስጥ የለም።`
+      );
+      return;
+    }
+
+    // Check if already checked in (note: auto-'absent' records are overwritten on scan, not treated as duplicates)
     const existing = sessionAttendance.find((r) => r.student_id === student.id);
     const timeNow = getCurrentTimeString();
 
-    if (existing) {
+    if (existing && existing.status !== 'absent') {
       setIsDuplicate(true);
       setLastScannedStudent(student);
       setLastScanStatus(existing.status);
@@ -477,8 +490,12 @@ export const Scanner: React.FC<ScannerProps> = ({
               </div>
             </div>
             <div className="text-right">
-              <span className="text-xs text-amber-200/80 block">ጠቅላላ ተማሪዎች</span>
-              <span className="text-base font-bold text-[#E8C56A]">{students.length}</span>
+              <span className="text-xs text-amber-200/80 block">
+                {activeSession?.grade_group && activeSession.grade_group !== 'ሁሉንም'
+                  ? `የ${activeSession.grade_group} ተማሪዎች`
+                  : 'ጠቅላላ ተማሪዎች'}
+              </span>
+              <span className="text-base font-bold text-[#E8C56A]">{eligibleStudents.length}</span>
             </div>
           </div>
         </div>
@@ -490,14 +507,14 @@ export const Scanner: React.FC<ScannerProps> = ({
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4 text-[#781A28]" />
             <h3 className="font-bold text-gray-900 text-sm md:text-base">
-              የዛሬው ክፍለ-ጊዜ የተመዘገቡ ተማሪዎች ዝርዝር ({sessionAttendance.length})
+              የዛሬው ክፍለ-ጊዜ የተገኙ ተማሪዎች ዝርዝር ({checkedInAttendance.length})
             </h3>
           </div>
           <span className="text-xs text-gray-500">በቅደም ተከተል</span>
         </div>
 
-        {sessionAttendance.length === 0 ? (
-          <p className="text-xs text-gray-400 py-6 text-center">ለዚህ ክፍለ-ጊዜ እስካሁን የተመዘገበ ተማሪ የለም።</p>
+        {checkedInAttendance.length === 0 ? (
+          <p className="text-xs text-gray-400 py-6 text-center">ለዚህ ክፍለ-ጊዜ እስካሁን የተቃኘ ተማሪ የለም።</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs md:text-sm">
@@ -514,7 +531,7 @@ export const Scanner: React.FC<ScannerProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {sessionAttendance.map((rec) => {
+                {checkedInAttendance.map((rec) => {
                   const student = students.find((s) => s.id === rec.student_id);
                   if (!student) return null;
                   return (

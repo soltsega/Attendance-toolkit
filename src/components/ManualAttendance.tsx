@@ -18,6 +18,7 @@ import { GRADE_GROUPS, STATUS_TRANSLATIONS } from '../lib/mockData';
 import { playSuccessChime } from '../lib/sound';
 import { CourseFormFields } from './CourseQuickAdd';
 import { ConfirmRemoveAttendanceModal } from './ConfirmRemoveAttendanceModal';
+import { getEligibleStudentsForSession, normalizeGradeGroup } from '../lib/storage';
 
 interface ManualAttendanceProps {
   activeSession: CourseSession | undefined;
@@ -48,6 +49,15 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
     record: AttendanceRecord;
   } | null>(null);
 
+  const isSpecificGradeCourse = Boolean(
+    activeSession && activeSession.grade_group && activeSession.grade_group !== 'ሁሉንም'
+  );
+
+  // Only show students eligible for the active course's grade level
+  const eligibleStudents = activeSession
+    ? getEligibleStudentsForSession(students, activeSession)
+    : students;
+
   const sessionAttendance = attendanceRecords.filter(
     (r) => r.session_id === activeSession?.id
   );
@@ -58,10 +68,12 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
   });
 
   // Filter students
-  const filteredStudents = students.filter((student) => {
-    // Grade filter
-    if (selectedGrade !== 'ሁሉንም') {
-      if (student.grade_group !== selectedGrade) return false;
+  const filteredStudents = eligibleStudents.filter((student) => {
+    // Additional manual grade filter when course is for all grades
+    if (!isSpecificGradeCourse && selectedGrade !== 'ሁሉንም') {
+      if (normalizeGradeGroup(student.grade_group) !== normalizeGradeGroup(selectedGrade)) {
+        return false;
+      }
     }
 
     // Search query
@@ -74,10 +86,11 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
       if (!matchName && !matchChristian && !matchCode && !matchPhone) return false;
     }
 
-    // Marked/Unmarked filter
-    const isMarked = attendanceMap.has(student.id);
-    if (filterStatus === 'unmarked' && isMarked) return false;
-    if (filterStatus === 'marked' && !isMarked) return false;
+    // Attended vs Absent/Unmarked filter
+    const rec = attendanceMap.get(student.id);
+    const isAttended = Boolean(rec && rec.status !== 'absent');
+    if (filterStatus === 'unmarked' && isAttended) return false;
+    if (filterStatus === 'marked' && !isAttended) return false;
 
     return true;
   });
@@ -93,8 +106,11 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
     setShowNoteInputId(null);
   };
 
-  const markedCount = sessionAttendance.length;
-  const unmarkedCount = Math.max(0, students.length - markedCount);
+  const markedCount = eligibleStudents.filter((s) => {
+    const rec = attendanceMap.get(s.id);
+    return Boolean(rec && rec.status !== 'absent');
+  }).length;
+  const unmarkedCount = Math.max(0, eligibleStudents.length - markedCount);
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
@@ -132,12 +148,12 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
             <span>ኮርስ ጨምር</span>
           </button>
           <div className="flex-1 md:flex-initial bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-xl text-center">
-            <span className="text-[11px] text-emerald-800 font-semibold block">የተመዘገቡ</span>
+            <span className="text-[11px] text-emerald-800 font-semibold block">የተገኙ</span>
             <span className="text-lg font-bold text-emerald-700">{markedCount}</span>
           </div>
-          <div className="flex-1 md:flex-initial bg-amber-50 border border-amber-200 px-4 py-2 rounded-xl text-center">
-            <span className="text-[11px] text-amber-800 font-semibold block">ያልተመዘገቡ</span>
-            <span className="text-lg font-bold text-amber-700">{unmarkedCount}</span>
+          <div className="flex-1 md:flex-initial bg-rose-50 border border-rose-200 px-4 py-2 rounded-xl text-center">
+            <span className="text-[11px] text-rose-800 font-semibold block">ቀርተዋል</span>
+            <span className="text-lg font-bold text-rose-700">{unmarkedCount}</span>
           </div>
         </div>
       </div>
@@ -187,17 +203,17 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
                   : 'text-gray-600 hover:text-gray-900'
               }`}
             >
-              ሁሉንም ({students.length})
+              ሁሉንም ({eligibleStudents.length})
             </button>
             <button
               onClick={() => setFilterStatus('unmarked')}
               className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
                 filterStatus === 'unmarked'
-                  ? 'bg-amber-500 text-white shadow-sm'
+                  ? 'bg-rose-600 text-white shadow-sm'
                   : 'text-gray-600 hover:text-gray-900'
               }`}
             >
-              ያልተመዘገቡ ({unmarkedCount})
+              ቀርተዋል ({unmarkedCount})
             </button>
             <button
               onClick={() => setFilterStatus('marked')}
@@ -207,27 +223,35 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
                   : 'text-gray-600 hover:text-gray-900'
               }`}
             >
-              የተመዘገቡ ({markedCount})
+              የተገኙ ({markedCount})
             </button>
           </div>
         </div>
 
-        {/* Grade Category Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
-          {GRADE_GROUPS.map((grade) => (
-            <button
-              key={grade}
-              onClick={() => setSelectedGrade(grade)}
-              className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
-                selectedGrade === grade
-                  ? 'bg-[#781A28] text-white shadow-sm'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
-            >
-              {grade}
-            </button>
-          ))}
-        </div>
+        {/* Grade Category Pills (Shown when course is for all grades; otherwise shows locked course grade badge) */}
+        {isSpecificGradeCourse ? (
+          <div className="flex items-center gap-2 pt-1 text-xs">
+            <span className="bg-[#58111A] text-[#E8C56A] px-3 py-1 rounded-full font-bold">
+              የሚታዩት: {activeSession?.grade_group} ተማሪዎች ብቻ ({eligibleStudents.length})
+            </span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
+            {GRADE_GROUPS.map((grade) => (
+              <button
+                key={grade}
+                onClick={() => setSelectedGrade(grade)}
+                className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                  selectedGrade === grade
+                    ? 'bg-[#781A28] text-white shadow-sm'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
+              >
+                {grade}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Student List */}
