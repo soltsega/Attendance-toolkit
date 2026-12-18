@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { 
-  UserCheck, 
-  Search, 
-  Check, 
-  Clock, 
-  FileText, 
-  XCircle, 
-  Phone, 
+import {
+  UserCheck,
+  Search,
+  Check,
+  Clock,
+  FileText,
+  XCircle,
+  Phone,
   AlertCircle,
   HelpCircle,
   BookOpen,
@@ -197,31 +197,28 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
           <div className="flex rounded-xl bg-gray-100 p-1 border border-gray-200 shrink-0">
             <button
               onClick={() => setFilterStatus('all')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                filterStatus === 'all'
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${filterStatus === 'all'
                   ? 'bg-white text-gray-900 shadow-sm'
                   : 'text-gray-600 hover:text-gray-900'
-              }`}
+                }`}
             >
               ሁሉንም ({eligibleStudents.length})
             </button>
             <button
               onClick={() => setFilterStatus('unmarked')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                filterStatus === 'unmarked'
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${filterStatus === 'unmarked'
                   ? 'bg-rose-600 text-white shadow-sm'
                   : 'text-gray-600 hover:text-gray-900'
-              }`}
+                }`}
             >
               ቀርተዋል ({unmarkedCount})
             </button>
             <button
               onClick={() => setFilterStatus('marked')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                filterStatus === 'marked'
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${filterStatus === 'marked'
                   ? 'bg-emerald-600 text-white shadow-sm'
                   : 'text-gray-600 hover:text-gray-900'
-              }`}
+                }`}
             >
               የተገኙ ({markedCount})
             </button>
@@ -232,7 +229,7 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
         {isSpecificGradeCourse ? (
           <div className="flex items-center gap-2 pt-1 text-xs">
             <span className="bg-[#58111A] text-[#E8C56A] px-3 py-1 rounded-full font-bold">
-              የሚታዩት: {activeSession?.grade_group} ተማሪዎች ብቻ ({eligibleStudents.length})
+              {activeSession?.grade_group} ተማሪዎች ብቻ ({eligibleStudents.length})
             </span>
           </div>
         ) : (
@@ -241,11 +238,10 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
               <button
                 key={grade}
                 onClick={() => setSelectedGrade(grade)}
-                className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
-                  selectedGrade === grade
+                className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${selectedGrade === grade
                     ? 'bg-[#781A28] text-white shadow-sm'
                     : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
+                  }`}
               >
                 {grade}
               </button>
@@ -271,11 +267,10 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
             return (
               <div
                 key={student.id}
-                className={`bg-white rounded-2xl p-4 shadow-sm border transition-all ${
-                  isMarked
+                className={`bg-white rounded-2xl p-4 shadow-sm border transition-all ${isMarked
                     ? 'border-emerald-200 bg-emerald-50/15'
                     : 'border-amber-900/10 hover:border-[#781A28]/40'
-                }`}
+                  }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   {/* Left: Avatar and Names */}
@@ -370,11 +365,10 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
                     {/* Mark Present */}
                     <button
                       onClick={() => handleMark(student.id, 'present')}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition-all ${
-                        attendance?.status === 'present'
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition-all ${attendance?.status === 'present'
                           ? 'bg-emerald-600 text-white shadow-sm'
                           : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
-                      }`}
+                        }`}
                     >
                       <Check className="w-3.5 h-3.5" />
                       <span>ተገኝቷል</span>
@@ -383,11 +377,10 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
                     {/* Mark Late */}
                     <button
                       onClick={() => handleMark(student.id, 'late')}
-                      className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition-all ${
-                        attendance?.status === 'late'
+                      className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition-all ${attendance?.status === 'late'
                           ? 'bg-amber-500 text-white shadow-sm'
                           : 'bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200'
-                      }`}
+                        }`}
                     >
                       <Clock className="w-3.5 h-3.5" />
                       <span>አርፍዷል</span>
@@ -396,11 +389,10 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
                     {/* Mark Permission */}
                     <button
                       onClick={() => handleMark(student.id, 'permission')}
-                      className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition-all ${
-                        attendance?.status === 'permission'
+                      className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition-all ${attendance?.status === 'permission'
                           ? 'bg-blue-600 text-white shadow-sm'
                           : 'bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200'
-                      }`}
+                        }`}
                     >
                       <HelpCircle className="w-3.5 h-3.5" />
                       <span>ፈቃድ</span>
@@ -409,11 +401,10 @@ export const ManualAttendance: React.FC<ManualAttendanceProps> = ({
                     {/* Mark Absent */}
                     <button
                       onClick={() => handleMark(student.id, 'absent')}
-                      className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition-all ${
-                        attendance?.status === 'absent'
+                      className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition-all ${attendance?.status === 'absent'
                           ? 'bg-rose-600 text-white shadow-sm'
                           : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200'
-                      }`}
+                        }`}
                     >
                       <XCircle className="w-3.5 h-3.5" />
                       <span>ቀርቷል</span>

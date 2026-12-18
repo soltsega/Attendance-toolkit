@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Calendar, 
-  Edit3, 
-  Save, 
-  CheckCircle2, 
-  Clock, 
-  XCircle, 
-  HelpCircle, 
+import {
+  Calendar,
+  Edit3,
+  Save,
+  CheckCircle2,
+  Clock,
+  XCircle,
+  HelpCircle,
   FileText,
   Search,
   Filter,
@@ -49,7 +49,7 @@ export const AttendanceEditor: React.FC<AttendanceEditorProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | AttendanceStatus>('all');
   const [editingRecordId, setEditingRecordId] = useState<string | null>(null);
-  
+
   // Local edit inputs
   const [tempStatus, setTempStatus] = useState<AttendanceStatus>('present');
   const [tempTime, setTempTime] = useState<string>('');
@@ -142,7 +142,7 @@ export const AttendanceEditor: React.FC<AttendanceEditorProps> = ({
           </p>
           {currentSession && (
             <p className="text-xs text-[#781A28] font-bold mt-1">
-              የሚታዩት: {currentSession.grade_group === 'ሁሉንም' ? 'ሁሉም ክፍሎች' : `${currentSession.grade_group} ብቻ`} ({eligibleStudents.length} ተማሪዎች)
+              {currentSession.grade_group === 'ሁሉንም' ? 'ሁሉም ክፍሎች' : `${currentSession.grade_group} ብቻ`} ({eligibleStudents.length} ተማሪዎች)
             </p>
           )}
         </div>
@@ -193,41 +193,36 @@ export const AttendanceEditor: React.FC<AttendanceEditorProps> = ({
           <div className="flex rounded-xl bg-gray-100 p-1 border border-gray-200 shrink-0 overflow-x-auto">
             <button
               onClick={() => setStatusFilter('all')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                statusFilter === 'all' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600'
-              }`}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${statusFilter === 'all' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600'
+                }`}
             >
               ሁሉንም
             </button>
             <button
               onClick={() => setStatusFilter('present')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                statusFilter === 'present' ? 'bg-emerald-600 text-white shadow-sm' : 'text-gray-600'
-              }`}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${statusFilter === 'present' ? 'bg-emerald-600 text-white shadow-sm' : 'text-gray-600'
+                }`}
             >
               ተገኝተዋል
             </button>
             <button
               onClick={() => setStatusFilter('late')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                statusFilter === 'late' ? 'bg-amber-500 text-white shadow-sm' : 'text-gray-600'
-              }`}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${statusFilter === 'late' ? 'bg-amber-500 text-white shadow-sm' : 'text-gray-600'
+                }`}
             >
               አርፍደዋል
             </button>
             <button
               onClick={() => setStatusFilter('permission')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                statusFilter === 'permission' ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-600'
-              }`}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${statusFilter === 'permission' ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-600'
+                }`}
             >
               ፈቃድ
             </button>
             <button
               onClick={() => setStatusFilter('absent')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                statusFilter === 'absent' ? 'bg-rose-600 text-white shadow-sm' : 'text-gray-600'
-              }`}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${statusFilter === 'absent' ? 'bg-rose-600 text-white shadow-sm' : 'text-gray-600'
+                }`}
             >
               ቀርተዋል
             </button>
@@ -355,44 +350,40 @@ export const AttendanceEditor: React.FC<AttendanceEditorProps> = ({
                         <div className="flex items-center justify-end gap-1">
                           <button
                             onClick={() => handleQuickStatusChange(student.id, 'present')}
-                            className={`p-1.5 rounded-lg text-xs font-bold transition-all ${
-                              currentStatus === 'present'
+                            className={`p-1.5 rounded-lg text-xs font-bold transition-all ${currentStatus === 'present'
                                 ? 'bg-emerald-600 text-white'
                                 : 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
-                            }`}
+                              }`}
                             title="ተገኝቷል አድርግ"
                           >
                             <Check className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => handleQuickStatusChange(student.id, 'late')}
-                            className={`p-1.5 rounded-lg text-xs font-bold transition-all ${
-                              currentStatus === 'late'
+                            className={`p-1.5 rounded-lg text-xs font-bold transition-all ${currentStatus === 'late'
                                 ? 'bg-amber-500 text-white'
                                 : 'text-amber-700 bg-amber-50 hover:bg-amber-100'
-                            }`}
+                              }`}
                             title="አርፍዷል አድርግ"
                           >
                             <Clock className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => handleQuickStatusChange(student.id, 'permission')}
-                            className={`p-1.5 rounded-lg text-xs font-bold transition-all ${
-                              currentStatus === 'permission'
+                            className={`p-1.5 rounded-lg text-xs font-bold transition-all ${currentStatus === 'permission'
                                 ? 'bg-blue-600 text-white'
                                 : 'text-blue-700 bg-blue-50 hover:bg-blue-100'
-                            }`}
+                              }`}
                             title="ፈቃድ አድርግ"
                           >
                             <HelpCircle className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => handleQuickStatusChange(student.id, 'absent')}
-                            className={`p-1.5 rounded-lg text-xs font-bold transition-all ${
-                              currentStatus === 'absent'
+                            className={`p-1.5 rounded-lg text-xs font-bold transition-all ${currentStatus === 'absent'
                                 ? 'bg-rose-600 text-white'
                                 : 'text-rose-700 bg-rose-50 hover:bg-rose-100'
-                            }`}
+                              }`}
                             title="ቀርቷል አድርግ"
                           >
                             <XCircle className="w-3.5 h-3.5" />
