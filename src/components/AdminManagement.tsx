@@ -341,7 +341,7 @@ export const AdminManagement: React.FC<AdminManagementProps> = ({ currentAdmin }
                     <td className="p-3">
                       {admin.is_active ? (
                         <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
-                          ንቁ (Active)
+                          ያለ (Active)
                         </span>
                       ) : (
                         <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">
@@ -354,11 +354,10 @@ export const AdminManagement: React.FC<AdminManagementProps> = ({ currentAdmin }
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             onClick={() => handleToggleActive(admin)}
-                            className={`p-1.5 rounded-lg border text-xs ${
-                              admin.is_active
+                            className={`p-1.5 rounded-lg border text-xs ${admin.is_active
                                 ? 'text-amber-700 bg-amber-50 border-amber-200 hover:bg-amber-100'
                                 : 'text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100'
-                            }`}
+                              }`}
                             title={admin.is_active ? 'አግድ' : 'መልሰህ አንቃ'}
                           >
                             {admin.is_active ? <UserX className="w-4 h-4" /> : <UserCheck className="w-4 h-4" />}
